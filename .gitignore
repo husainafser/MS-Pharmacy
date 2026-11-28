@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.example
+.env.local
+.env.*.local
+*.tsbuildinfo
+*.exe
+drizzle/
+.vscode/
+.idea/
+.DS_Store
