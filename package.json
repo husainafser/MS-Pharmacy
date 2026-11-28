@@ -2,7 +2,6 @@
   "name": "ms-pharma-impex-platform",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "npm@11.17.0",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -10,16 +9,18 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "db:local": "tsx scripts/local-db.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx src/db/seed.ts",
-    "staff:manage": "tsx scripts/manage-staff.ts",
-    "mfa:setup": "tsx scripts/setup-mfa.ts"
+    "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "staff:manage": "tsx --env-file-if-exists=.env scripts/manage-staff.ts",
+    "mfa:setup": "tsx --env-file-if-exists=.env scripts/setup-mfa.ts"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
@@ -50,6 +51,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "drizzle-kit": "^0.31.10",
+    "embedded-postgres": "^17.5.0-beta.15",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.3.4",
     "playwright": "^1.63.0",

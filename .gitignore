@@ -1,16 +1,31 @@
+# dependencies
 node_modules/
+
+# build output
 .next/
 out/
+*.tsbuildinfo
+
+# test output
 coverage/
 playwright-report/
 test-results/
+blob-report/
+
+# local secrets (.env.example IS committed)
 .env
-.env.example
 .env.local
 .env.*.local
-*.tsbuildinfo
-*.exe
-drizzle/
+.env.production
+.env.development
+
+# local Postgres data created by `npm run db:local`
+.local/
+
+# platform / editor
+.vercel/
+.DS_Store
 .vscode/
 .idea/
-.DS_Store
+*.log
+*.exe
