@@ -1,40 +1,35 @@
 "use server";
 
+import { AuthError, CredentialsSignin } from "next-auth";
 import { signIn, signOut } from "@/auth";
-import { AuthError } from "next-auth";
+import { failure, type ActionState } from "@/lib/action-result";
 
-export async function authenticateStaff(
-  _prevState: { error?: string } | undefined,
-  formData: FormData
-): Promise<{ error?: string } | undefined> {
-  const email = formData.get("email");
-  const password = formData.get("password");
-  const otp = formData.get("otp");
+export type LoginState = ActionState & { needsOtp?: boolean };
 
-  if (typeof email !== "string" || !email.trim()) {
-    return { error: "Please enter your work email." };
-  }
-  if (typeof password !== "string" || !password) {
-    return { error: "Please enter your password." };
-  }
+export async function authenticateStaff(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const otp = String(formData.get("otp") ?? "").trim();
+  const values = { email };
+
+  const fieldErrors: Record<string, string[]> = {};
+  if (!email) fieldErrors.email = ["Enter your work email."];
+  if (!password) fieldErrors.password = ["Enter your password."];
+  if (otp && !/^\d{6}$/.test(otp)) fieldErrors.otp = ["The code is 6 digits."];
+  if (Object.keys(fieldErrors).length) return { ...failure("Please fix the highlighted fields.", { fieldErrors, values }), needsOtp: Boolean(otp) };
 
   try {
-    await signIn("credentials", {
-      email: email.trim(),
-      password,
-      otp: typeof otp === "string" && otp.trim() ? otp.trim() : undefined,
-      redirectTo: "/admin"
-    });
+    // Only include the code when one was typed: undefined would be sent as the string "undefined".
+    await signIn("credentials", { email, password, ...(otp ? { otp } : {}), redirectTo: "/admin" });
+    return { ok: true };
   } catch (error) {
     if (error instanceof AuthError) {
-      switch (error.type) {
-        case "CredentialsSignin":
-          return { error: "Invalid email, password, or authenticator code." };
-        default:
-          return { error: "Failed to authenticate. Please check your credentials." };
-      }
+      const code = error instanceof CredentialsSignin ? error.code : undefined;
+      if (code === "rate_limited") return failure("Too many sign-in attempts. Please wait 15 minutes and try again.", { values });
+      if (code === "mfa_required") return { ...failure("Enter the 6-digit code from your authenticator app.", { values }), needsOtp: true };
+      return { ...failure("Incorrect email, password or authenticator code.", { values }), needsOtp: Boolean(otp) };
     }
-    throw error;
+    throw error; // successful sign-in redirects by throwing NEXT_REDIRECT
   }
 }
 
