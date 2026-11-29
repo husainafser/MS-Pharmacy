@@ -1,342 +1,238 @@
-# MS Pharma Impex — Enterprise Pharmaceutical Quotation Platform
+# MS Pharma Impex — catalogue & quotation website
 
-An enterprise B2B pharmaceutical catalogue, quotation management, and commercial operations platform purpose-built for **MS Pharma Impex**.
+Public medicine catalogue where anyone can send a quotation request (no account
+needed), plus a staff workspace to review requests, build quotations, manage the
+catalogue and staff.
 
-Developed with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **PostgreSQL**, **Drizzle ORM**, **Tailwind CSS**, and **NextAuth.js v5**.
-
----
-
-## Table of Contents
-- [Company Overview](#company-overview)
-- [Version 1 Architecture & Access Model](#version-1-architecture--access-model)
-  - [Why No Customer Login/Authentication in V1](#why-no-customer-loginauthentication-in-v1)
-  - [Administrative Security & RBAC](#administrative-security--rbac)
-- [Key Features (Version 1 - MVP)](#key-features-version-1---mvp)
-- [Technology Stack](#technology-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Environment Configuration](#environment-configuration)
-  - [Database Setup & Migrations](#database-setup--migrations)
-  - [Seeding Initial Data](#seeding-initial-data)
-  - [Running the Development Server](#running-the-development-server)
-  - [Default Staff Accounts](#default-staff-accounts)
-- [Version 2 Implementation Plan (Real-Time & Automation)](#version-2-implementation-plan-real-time--automation)
-  - [Objectives & Architecture](#objectives--architecture)
-  - [Core Components & Implementation Modules](#core-components--implementation-modules)
-  - [Data Model Extensions for V2](#data-model-extensions-for-v2)
-- [Phased Development Roadmap (V1 – V4)](#phased-development-roadmap-v1--v4)
-- [License](#license)
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 + shadcn/ui ·
+PostgreSQL + Drizzle ORM · Auth.js v5 (staff only) · Zod · Vitest · Playwright · Sentry (optional).
 
 ---
 
-## Company Overview
+## What it does
 
-- **Legal Entity**: MS Pharma Impex Private Limited
-- **Brand Name**: MS Pharma Impex
-- **Industry**: Pharmaceutical Wholesale & B2B Distribution
-- **Headquarters**: Mumbai, Maharashtra, India
+**Public site** (no login)
+- Catalogue with search (name, generic, strength, manufacturer, SKU), category and Rx filters, pagination.
+- Product pages with indicative INR price and GST.
+- Quote basket → request form (name, company, email, phone, country, city, address, tax ID, notes).
+  Each request gets a reference like `QR-20261128-1A2B3C4D`.
+- New requests notify the team by **email** (Resend) and **WhatsApp** (CallMeBot).
 
----
+**Staff workspace** (`/admin`)
+| Area | Super admin | Sales | Catalogue manager |
+|---|:-:|:-:|:-:|
+| Quote requests, quotations, customers | ✅ | ✅ | — |
+| Medicines (view) | ✅ | ✅ | ✅ |
+| Medicines, prices, categories, imports (edit) | ✅ | — | ✅ |
+| Staff, settings, audit log | ✅ | — | — |
 
-## Version 1 Architecture & Access Model
+- Quotations: created from a request (one active quotation per request), editable while draft,
+  totals always calculated on the server, PDF download, status `draft → sent → accepted/rejected/expired`, or `cancelled`.
+- Catalogue: add/edit medicines, price history, publish/archive, CSV/XLSX import with review-before-apply.
+- Security: server-side role checks on every page/action/route, sessions revoked instantly on
+  deactivation/password/role change, optional TOTP two-step verification, login rate limiting,
+  append-only audit log of every change.
 
-The platform operates on a deliberate **two-tier access model** designed specifically for high-efficiency B2B pharmaceutical commerce.
-
-### Why No Customer Login/Authentication in V1
-
-In Version 1 (MVP), **normal clients and customers do NOT have or require an account, registration, or login page**.
-
-1. **Zero B2B Procurement Friction**: Hospital procurement officers, retail pharmacy buyers, and wholesale distributors need instant access to explore product specifications, compositions, pack sizes, and manufacturer details without signup barriers.
-2. **Guest Quotation Ingestion**: Clients submit quotation requests through `/request-quote` simply by selecting items and providing their commercial verification details (Company Name, Contact Person, GSTIN, Email, Phone, and Delivery Address).
-3. **Verified Commercial Review**: Submissions are not unverified retail shopping carts; each inquiry generates a unique reference code (e.g., `QR-20260914-XXXX`) and is routed to the internal sales operations dashboard for validation against real-time wholesale pricing and stock.
-
-### Administrative Security & RBAC
-
-Authentication is strictly enforced for internal **MS Pharma Impex staff** via `/admin/login`.
-
-- **Role-Based Access Control (RBAC)**:
-  - `super_admin`: Full system control, staff management, organization & financial settings, audit log inspection.
-  - `sales`: Manages customer accounts, reviews quote requests, prepares formal quotations, generates proforma invoices.
-  - `catalogue_manager`: Manages categories, publishes/archives medicines, bulk-imports medicine catalogues via Excel/CSV.
-- **Cryptographic Security**: Passwords hashed using **Argon2id** (`@node-rs/argon2`).
-- **Two-Factor Authentication (MFA)**: Optional TOTP multi-factor authentication (`otplib`) with AES-256-GCM encrypted secret storage.
-- **Session Protection**: NextAuth v5 JWT session cookies with strict SameSite and Secure flags.
-- **Rate Limiting**: Brute-force protection on staff login endpoints and request submission APIs.
-- **Audit Logging**: Immutable audit logs capturing every critical staff mutation (imports, catalogue updates, quotation status changes) with actor IDs and IP hashes.
+Not included (V2+): customer accounts, real-time updates, background job queues, inventory, AI.
 
 ---
 
-## Key Features (Version 1 - MVP)
+## Local development
 
-### Public Client Portal (No Login Required)
-- **Interactive Medicine Catalogue**: Search across product names, generic names, dosage forms, strengths, and manufacturers.
-- **Category & Form Filtering**: Fast filtering by therapeutic class, dosage forms (Tablets, Capsules, Injections, Liquids), and prescription classification.
-- **Medicine Detail Views**: Transparent specifications including pack sizes, compositions, regulatory warnings, and current verified INR pricing.
-- **Request a Quote Flow (`/request-quote`)**: Multi-item picker with quantity counters, GSTIN validation, commercial notes, and instant reference receipt generation.
-- **Corporate & Compliance Pages**: About, Contact, Privacy Notice, and Terms & Conditions.
-
-### Staff Operations Workspace (`/admin/*`)
-- **Executive Operations Dashboard**: High-level telemetry displaying published medicines count, open quote requests, draft quotations, and active staff.
-- **Medicine Management**: Full CRUD operations for medicines, INR pricing tiers, and category associations.
-- **Bulk Excel/CSV Import (`/api/admin/imports`)**: Upload existing medicine data sheets with two-stage validation (parse preview, row-by-row validation against schema, error reports, and atomic transactional commit).
-- **Quote Request Review**: Inbound inquiries queue with quick contact actions, customer matching, and conversion into formal quotations.
-- **Quotation Builder**: Line-item pricing, automated subtotal calculation, discount adjustments, and GST computation.
-- **Customer CRM**: Centralized directory of commercial accounts, verified GSTINs, and delivery locations.
-- **Staff Administration**: Manage staff accounts, assign roles, and revoke access.
-- **Organization Settings**: Configure legal business details, GSTIN, official signatory, default terms, and quotation validity windows.
-- **Audit Logs**: Comprehensive timeline of administrative operations for full compliance.
-
----
-
-## Technology Stack
-
-| Layer | Technology | Purpose |
-|---|---|---|
-| **Framework** | [Next.js 16 (App Router)](https://nextjs.org/) | Hybrid SSR/SSG, Server Components, Turbopack, Server Actions |
-| **Frontend** | [React 19](https://react.dev/), [Tailwind CSS v4](https://tailwindcss.com/) | Modern UI components, responsive layout, glassmorphism design |
-| **Icons & UI** | [Lucide React](https://lucide.dev/), `shadcn/ui` patterns | Clean, accessible B2B iconography and component system |
-| **Database** | [PostgreSQL](https://www.postgresql.org/) | Relational database with strict checks, foreign keys, and indexes |
-| **ORM** | [Drizzle ORM](https://orm.drizzle.team/) | Type-safe schema definition, SQL migrations, and query builder |
-| **Authentication** | [NextAuth.js v5 (beta)](https://authjs.dev/) | Staff credentials provider, JWT sessions, route authorization |
-| **Password Hashing** | [@node-rs/argon2](https://github.com/napi-rs/node-rs) | Memory-hard password hashing for staff credentials |
-| **Two-Factor Auth** | [otplib](https://github.com/yeojinj/otplib) | Time-based One-Time Password (TOTP) validation |
-| **Data Validation** | [Zod](https://zod.dev/) | End-to-end schema validation across Server Actions and APIs |
-| **Spreadsheet Parsing**| [SheetJS (xlsx)](https://sheetjs.com/) | Bulk ingestion and validation of Excel/CSV medicine catalogs |
-| **Rate Limiting** | [@upstash/ratelimit](https://upstash.com/) | Distributed sliding-window rate limiting (Redis-backed) |
-
----
-
-## Project Structure
-
-```text
-├── drizzle/                     # Drizzle SQL migration files and metadata snapshots
-├── public/                      # Static assets, logos, and public media
-├── src/
-│   ├── app/                     # Next.js App Router
-│   │   ├── (public pages)       # /, /catalogue, /request-quote, /about, /contact, /legal
-│   │   ├── admin/
-│   │   │   ├── (dashboard)/     # Protected staff routes: catalogue, quotations, staff, etc.
-│   │   │   └── login/           # Staff login screen
-│   │   └── api/                 # API handlers (NextAuth, bulk imports)
-│   ├── components/              # Reusable React components (SiteHeader, SiteFooter, UI)
-│   ├── db/
-│   │   ├── index.ts             # PostgreSQL client and Drizzle instance
-│   │   ├── schema.ts            # Drizzle relational schema definitions
-│   │   └── seed.ts              # Initial database seeder (admin users, settings, medicines)
-│   ├── features/                # Domain-specific business logic & Server Actions
-│   │   ├── admin/               # Staff operations, dashboard metrics
-│   │   ├── catalogue/           # Public catalogue queries & medicine actions
-│   │   ├── imports/             # Excel/CSV batch validation & ingestion
-│   │   ├── quotations/          # Quotation state management & pricing
-│   │   ├── quote-requests/      # Public quote request ingestion & processing
-│   │   └── settings/            # Organization configuration actions
-│   └── lib/                     # Utilities (authorization, rate limiting, money, crypto)
-├── drizzle.config.ts            # Drizzle Kit CLI configuration
-├── next.config.ts               # Next.js compiler and runtime configuration
-├── package.json                 # Project dependencies and script runner
-└── tsconfig.json                # TypeScript strict configuration
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-- **Node.js**: `v22.0.0` or higher
-- **Package Manager**: `npm` (v10 or v11)
-- **PostgreSQL**: PostgreSQL 15+ database running locally or hosted (e.g. Neon, Supabase, RDS)
-
-### Environment Configuration
-
-Create a `.env` file in the project root based on `.env.example`:
+Requirements: **Node.js 22+**. No Docker or Homebrew needed — a real PostgreSQL 17 runs from `node_modules`.
 
 ```bash
-cp .env.example .env
+npm ci
+cp .env.example .env            # then fill in the values (see below)
+npm run db:local                # terminal 1: starts Postgres on 127.0.0.1:54329 (leave running)
+npm run db:migrate              # terminal 2: create tables
+npm run db:seed -- --demo       # first admin + placeholder settings + 24 DEMO medicines
+npm run dev                     # http://localhost:3000  ·  staff: http://localhost:3000/admin/login
 ```
 
-Ensure the following variables are configured:
+Generate the two secrets with `openssl rand -base64 32` (once each).
 
-```ini
-# PostgreSQL connection string
-DATABASE_URL=postgresql://postgres:password@localhost:5432/ms_pharma_impex
+The seed **requires** `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (12+ characters) and never
+changes an existing account. `--demo` products all have SKUs starting with `DEMO-` and refuse to
+load into a non-local database.
 
-# NextAuth configuration
-AUTH_SECRET=generate-a-minimum-32-character-random-secret
-AUTH_URL=http://localhost:3000
+### Environment variables
 
-# 32-byte Base64-encoded key for AES-256 MFA secret encryption
-MFA_ENCRYPTION_KEY=replace-with-a-base64-encoded-32-byte-key
+| Variable | Required | Purpose |
+|---|:-:|---|
+| `DATABASE_URL` | ✅ | Postgres connection. On Vercel use Neon's **pooled** URL. |
+| `AUTH_SECRET` | ✅ | Signs staff sessions. 32+ random characters. |
+| `MFA_ENCRYPTION_KEY` | ✅ | 32-byte base64 key that encrypts authenticator secrets. **Never change it once staff use MFA** (they would have to re-enrol). |
+| `NEXT_PUBLIC_SITE_URL` | recommended | Canonical URL (sitemap, links in notifications), e.g. `https://www.example.com`. |
+| `ALLOW_INDEXING` | — | `true` lets search engines index the public site. Keep `false` until the compliance review is done. |
+| `RESEND_API_KEY`, `NOTIFY_EMAIL_TO`, `NOTIFY_EMAIL_FROM` | — | Email notifications for new requests. |
+| `CALLMEBOT_API_KEY`, `NOTIFY_WHATSAPP_TO` | — | WhatsApp notifications for new requests. |
+| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | — | Error monitoring (server / browser). |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_NAME`, `SEED_ADMIN_PASSWORD` | seed only | First super admin. Remove from Vercel after seeding. |
+| `AUTH_TRUST_HOST=true` | local `next start` only | Not needed on Vercel. |
 
-# Optional: Upstash Redis (for distributed rate limiting)
-UPSTASH_REDIS_REST_URL=
-UPSTASH_REDIS_REST_TOKEN=
+All required variables are validated when the server starts; a missing or malformed value stops
+the deployment with a clear message instead of failing at random later.
 
-# Optional: Object Storage (S3 / Cloudflare R2)
-S3_BUCKET=
-S3_REGION=
-S3_ENDPOINT=
-S3_ACCESS_KEY_ID=
-S3_SECRET_ACCESS_KEY=
-```
-
-### Database Setup & Migrations
-
-Push the Drizzle schema to your PostgreSQL database:
+### Checks
 
 ```bash
-npm run db:migrate
+npm run lint        # ESLint, zero warnings allowed
+npm run typecheck   # TypeScript strict
+npm test            # unit tests (pricing, validation, permissions, import parsing)
+npm run build
+npm run check       # all of the above
 ```
 
-### Seeding Initial Data
-
-Seed default business settings, administrative accounts, medicine categories, and verified medicines:
+**End-to-end tests** (Playwright) need a **separate test database** — they create staff, requests
+and quotations. Never point them at production.
 
 ```bash
-npm run db:seed
+# one-time: migrate and seed the test database (npm run db:local creates it)
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/ms_pharma_impex_test npm run db:migrate
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/ms_pharma_impex_test \
+  SEED_ADMIN_EMAIL=e2e-admin@example.com SEED_ADMIN_PASSWORD='e2e admin password 2026' npx tsx src/db/seed.ts --demo
+npm run build
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54329/ms_pharma_impex_test \
+  E2E_ADMIN_EMAIL=e2e-admin@example.com E2E_ADMIN_PASSWORD='e2e admin password 2026' npm run test:e2e
 ```
 
-### Running the Development Server
+On macOS 12 Playwright cannot download its own browser; add
+`CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`.
+The tests include automated WCAG 2.2 AA checks (axe) and a mobile viewport.
 
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) to view the public portal, or navigate to [http://localhost:3000/admin/login](http://localhost:3000/admin/login) for the staff portal.
-
-### Default Staff Accounts
-
-When seeded, the following accounts are initialized for testing:
-
-| Role | Email | Password | Access Level |
-|---|---|---|---|
-| **Super Admin** | `admin@mspharmaimpex.com` | `Admin@123456` | Full system control, settings, staff |
-| **Sales Executive**| `sales@mspharmaimpex.com` | `Sales@123456` | Quotations, quote requests, customers |
-
-*(Change these passwords immediately in any non-development deployment!)*
+CI (`.github/workflows/ci.yml`) runs audit, lint, type-check, unit tests, build and the e2e suite
+against a throwaway Postgres on every push and pull request.
 
 ---
 
-## Version 2 Implementation Plan (Real-Time & Automation)
+## Deploying to Vercel
 
-### Objectives & Architecture
-**Target Timeline**: 2–3 Weeks  
-**Primary Objective**: Evolve the V1 foundation into an automated, event-driven commercial engine with real-time staff alerts, automated PDF quotation delivery, background job processing, and secure customer status tracking.
+1. **Push** this repository to GitHub and **import** it in Vercel (framework: Next.js; defaults are fine).
+2. **Database:** Vercel → your project → *Storage* → *Create database* → **Neon Postgres**.
+   Pick the region closest to your customers and set the same region under
+   *Settings → Functions → Region*. Vercel adds `DATABASE_URL` automatically (pooled).
+3. **Environment variables** (*Settings → Environment Variables*, Production and Preview):
+   `AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `NEXT_PUBLIC_SITE_URL`, `ALLOW_INDEXING=false`, and the
+   notification variables below. Use **different** `AUTH_SECRET`/`MFA_ENCRYPTION_KEY` values from your laptop.
+4. **Create the tables and first admin** from your computer, pointing at the Neon database
+   (copy the *unpooled* connection string from the Neon dashboard):
+   ```bash
+   DATABASE_URL="postgresql://…neon.tech/…?sslmode=require" npm run db:migrate
+   DATABASE_URL="postgresql://…neon.tech/…?sslmode=require" \
+     SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='a long unique password' npm run db:seed
+   ```
+   (Do **not** use `--demo` in production.)
+5. **Deploy.** Then sign in at `/admin/login`, turn on two-step verification under *My account*,
+   complete *Settings*, and add medicines (or import a spreadsheet).
+6. Check `https://your-domain/api/health` returns `{"status":"ok"}` and add it to an uptime monitor.
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        VERSION 2 SYSTEM ARCHITECTURE                   │
-└────────────────────────────────────────────────────────────────────────┘
+**Preview deployments:** if previews share the production database they will write to it.
+Use Neon's *branching* integration (one database branch per preview) or a separate database for previews.
 
-  [Public Guest Client]                     [Admin / Sales Staff]
-           │                                          │
-           │ (1) Submits Quote Request                │ (Live WebSocket Alert)
-           ▼                                          ▼
-   [ Next.js API / Action ] ──(Publish Event)──> [ Redis PubSub ]
-           │                                          │
-           │ (Enqueue Task)                           ▼
-           ▼                                   [ Socket.IO / SSE ]
-   [ BullMQ Job Queue ]                               │
-      │           │                                   ▼
-      │           │                            [ Admin Dashboard ]
-      │           │
-      ▼           ▼
-  [ Worker: PDF Generator ]                 [ Worker: Email Dispatcher ]
-      │                                               │
-      ├─ Render PDF (@react-pdf / PDFKit)             ├─ Send Resend / SMTP Email
-      ├─ Calculate SHA-256 Checksum                   ├─ Attach Generated PDF
-      ├─ Store in Cloud Storage (S3 / R2)             └─ Notify Client with
-      └─ Update Quotation Document Record                Secure Tracking Link
-```
+**Future migrations:** after changing `src/db/schema.ts`, run `npm run db:generate`, review the SQL
+in `drizzle/`, commit it, and run `npm run db:migrate` against production **before** deploying code
+that needs it. Never edit or delete a migration that has already run in production.
 
-### Core Components & Implementation Modules
+### New request notifications
 
-#### 1. Real-Time Admin Alerts (Redis + WebSockets / Socket.IO)
-- **Push Notifications**: When a client submits a quote request via `/request-quote`, a Redis PubSub event triggers a real-time WebSocket/SSE broadcast to all active staff sessions.
-- **Admin Toast & Audio Alert**: Instant visual badge updates on "Open Requests" without requiring manual page refreshes.
-- **Multi-Tab Synchronization**: Real-time optimistic status updates when another sales representative begins reviewing or converts a request.
+- **Email (Resend):** create an account at resend.com, create an API key, set `RESEND_API_KEY` and
+  `NOTIFY_EMAIL_TO`. Until you verify a domain in Resend, emails can only go to the address you
+  signed up with and must be sent from `onboarding@resend.dev` (the default `NOTIFY_EMAIL_FROM`).
+  After verifying your domain, set `NOTIFY_EMAIL_FROM="MS Pharma Impex <quotes@your-domain>"`.
+- **WhatsApp (CallMeBot):** from the phone that should receive alerts, follow the activation steps at
+  https://www.callmebot.com/blog/free-api-whatsapp-messages/ — you'll receive an API key by WhatsApp.
+  Set `CALLMEBOT_API_KEY` and `NOTIFY_WHATSAPP_TO` (international format, e.g. `+919876543210`).
+  CallMeBot is a free, unofficial relay meant for personal alerts, so the message contains only the
+  reference, customer name/company/country and a link — never email, phone or address. For an
+  official channel, replace `sendWhatsApp` in `src/features/quote-requests/notify.ts` with the
+  WhatsApp Business Cloud API.
+- Notifications are sent after the customer's request is saved, so a provider outage never loses a
+  request. Each request page shows whether email/WhatsApp went out and has a *Retry notifications* button.
 
-#### 2. Background Job Queue (BullMQ + Redis)
-- **Decoupled Architecture**: Offload long-running operations (PDF rendering, batch emails, status synchronization) from HTTP requests to ensure lightning-fast UI responsiveness.
-- **Queues**:
-  - `quote-notifications`: Immediate internal team alerts.
-  - `pdf-rendering`: Headless compilation of high-resolution quotation PDFs.
-  - `email-delivery`: Reliable transactional mailings with automated retry & backoff.
-  - `quote-expiry-cron`: Nightly cron worker to transition quotations past `validUntil` to `expired`.
+### Hosting notes
 
-#### 3. Automated Commercial PDF Generation & S3 Storage
-- **Branded Quotation PDF Engine**: Use `@react-pdf/renderer` to generate pixel-perfect, GST-compliant formal quotations including:
-  - Official MS Pharma Impex header, registered address, GSTIN, and corporate CIN.
-  - Snapshot of client business details and shipping address.
-  - Itemized table: SKU, Formulation, Batch Pack, Unit Price, Quantity, Line Total, and applicable GST rate (0%, 5%, 12%, 18%).
-  - Financial breakdown: Taxable Subtotal, CGST, SGST, IGST, Discount, and Grand Total in INR.
-  - Standard terms & conditions snapshot and authorized digital signature watermark.
-- **Integrity & Storage**:
-  - Each PDF is fingerprinted with a **SHA-256 checksum** stored in the `documents` table.
-  - Exported directly to **Cloudflare R2 / AWS S3** with time-expiring pre-signed download URLs.
-
-#### 4. Transactional Email Pipeline (Resend / SMTP)
-- **Customer Notifications**:
-  - *Receipt Acknowledgment*: Immediate email sent upon submitting a quote request with reference ID and estimated turnaround time.
-  - *Quotation Delivery*: Email containing summary totals, formal PDF attachment, and a direct link to view/accept the quote.
-- **Staff Notifications**:
-  - *New Lead Alert*: Instant email to the commercial desk with client details and requested product list.
-  - *Follow-Up Reminder*: Automated alerts for quotes nearing expiration without client response.
-
-#### 5. Guest Quotation Status Tracking (No Account Required)
-- **Token-Guarded Status Page**:
-  - Route: `/quote-status/[reference]?token=[secure_hash]`
-  - Clients can inspect the current status of their quote request (`submitted`, `under_review`, `quoted`, `closed`) and download official PDFs.
-  - Eliminates the need for customer passwords or complex registration while maintaining confidentiality and data privacy.
-
-### Data Model Extensions for V2
-To support Version 2 capabilities, minor schema additions will be introduced:
-- `quotations`: Add `pdf_document_id` foreign key, `client_access_token` (hashed), and `accepted_at` / `rejected_at` timestamps.
-- `documents`: Enhance with `s3_bucket`, `s3_key`, `file_size_bytes`, and `download_count`.
-- `notifications`: Add `channel` (`in_app`, `email`, `push`), `delivery_status` (`queued`, `sent`, `failed`), and `error_message`.
+The app runs entirely on standard Vercel serverless functions: rate limiting uses Postgres, and
+notifications use `after()`. If V2 adds **Socket.IO** (real-time) or **BullMQ** workers, those need a
+long-running host (e.g. Railway, Render, Fly.io, a VPS) — Vercel functions are short-lived and
+cannot keep sockets or queue workers alive.
 
 ---
 
-## Phased Development Roadmap (V1 – V4)
+## Operations
 
-### Phase 1: Core Foundation (MVP) [ACTIVE]
-**Target**: Completed | **Focus**: Core Platform & Admin Operations
-- Next.js 16 + React 19 + TypeScript + Tailwind CSS
-- PostgreSQL database + Drizzle ORM schema & migrations
-- Public medicine catalogue with search, composition, and dosage filters
-- Guest B2B quotation request submission (no normal user login needed)
-- Staff authentication (NextAuth v5 + Argon2 + TOTP MFA)
-- Admin dashboard: Medicine CRUD, Excel/CSV bulk import, Quote management, Settings, Audit logs
+### Backups
+- **Neon** keeps a point-in-time restore history (the window depends on your plan — check it in the
+  Neon console and upgrade if you need longer). Restoring creates a new branch you can inspect first.
+- **Also keep your own copy**, e.g. weekly and before every migration:
+  ```bash
+  pg_dump "$DATABASE_URL_UNPOOLED" --format=custom --no-owner --file=backup-$(date +%F).dump
+  ```
+  Store dumps encrypted, outside the laptop (they contain customer personal data).
 
-### Phase 2: Real-time & Automation [PLANNED]
-**Target**: 2–3 Weeks | **Focus**: Event-driven Architecture & Document Automation
-- Redis + BullMQ asynchronous background job worker
-- Real-time admin notifications (Socket.IO / WebSockets)
-- Automated PDF quotation generation (@react-pdf/renderer)
-- Object storage integration (AWS S3 / Cloudflare R2) with SHA-256 integrity
-- Transactional email delivery via Resend / SMTP
-- Guest quotation status tracking via secure verification tokens
+### Restore
+1. Prefer Neon *Restore* / *branch from a point in time*; check the data in the new branch.
+2. Point Vercel's `DATABASE_URL` at the restored branch (or promote it) and redeploy.
+3. From a dump: `pg_restore --clean --if-exists --no-owner -d "$TARGET_DATABASE_URL" backup.dump`
+   (into an **empty** database; never test restores against production).
 
-### Phase 3: Inventory & Business Expansion
-**Target**: 3–4 Weeks | **Focus**: End-to-End Supply Chain Management
-- Inventory tracking & warehouse batch management
-- Expiry date monitoring and early warning alerts
-- Supplier directories & purchase order (PO) generation
-- Customer relationship management (CRM) & transaction history
-- Advanced business analytics & revenue reporting with Recharts
-- Low-stock threshold automated re-ordering notifications
+### Rollback
+- **Code:** Vercel → Deployments → previous deployment → *Instant Rollback*.
+- **Database:** migrations are forward-only. Keep schema changes backward-compatible (add columns
+  first, remove them in a later release) so rolling the code back never needs a schema rollback.
+  If a migration must be undone, write a new migration, or restore the pre-migration backup.
 
-### Phase 4: AI & Advanced Capabilities
-**Target**: 4–6 Weeks | **Focus**: Intelligence, Automation & Omnichannel
-- Natural language medicine & composition search powered by OpenAI
-- AI-assisted quotation margin optimization & demand forecasting
-- Automated WhatsApp commercial notifications (Twilio / Meta Business API)
-- Intelligent quotation summary & RFP extraction assistant
-- Predictive re-order triggers based on customer purchasing cycles
+### Monitoring & logs
+- `GET /api/health` → `200` when the app and database respond, `503` otherwise.
+- Server logs are JSON lines (`level`, `event`, …) — filter in Vercel → Logs, e.g. `notification.failed`.
+- Set `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` to receive errors in Sentry. Request bodies and
+  cookies are stripped before sending.
+
+### Emergency access
+If no super admin can sign in (lost password or phone):
+```bash
+DATABASE_URL=… npm run staff -- list
+DATABASE_URL=… npm run staff -- reset-password someone@example.com   # prints a new password once
+DATABASE_URL=… npm run staff -- disable-mfa someone@example.com
+```
+Every change is written to the audit log and signs the user out everywhere.
 
 ---
 
-## License
+## Before going live — needs expert review
 
-Confidential and proprietary to **MS Pharma Impex Private Limited**. All rights reserved.
+These are **not** legal advice; have them checked by qualified professionals.
 
+- [ ] **Privacy notice** (`/legal/privacy`, draft): DPDP Act 2023 (India) and the laws of every country you accept
+      requests from; name the processors (Vercel, Neon, Resend, CallMeBot, Sentry) and their locations;
+      retention periods; grievance officer. Remove the "Draft" banner once approved.
+- [ ] **Quotation terms** (`/legal/terms`, draft) and the default terms in *Settings*.
+- [ ] **Prescription-only medicines:** whether Rx products may be listed with prices on a public
+      website (Drugs and Cosmetics Act/Rules, Drugs and Magic Remedies Act, export rules), what
+      licence checks are required before quoting, and whether Rx prices should be hidden.
+      New medicines default to *Prescription only* until someone verifies otherwise.
+- [ ] **Cross-border supply:** export/import licensing and restrictions for the countries in the form.
+- [ ] **Product information:** composition and descriptions must come from verified sources; no
+      therapeutic claims.
+- [ ] **Company details:** legal name, GSTIN, drug licence numbers, address, signatory — enter real,
+      verified values in *Settings* (the seed only creates placeholders marked TODO).
+- [ ] **GST on quotations:** quotations show a single "GST" line; confirm whether CGST/SGST/IGST
+      split and HSN codes are required on your quotation documents.
+- [ ] **About page** content (`src/app/(site)/about/page.tsx` has a TODO for verified company information).
+- [ ] Only then set `ALLOW_INDEXING=true`.
+
+---
+
+## Project layout
+
+```
+drizzle/                 SQL migrations (committed; applied with npm run db:migrate)
+scripts/                 local-db.ts (dev Postgres), staff.ts (emergency CLI)
+src/app/(site)/          public pages
+src/app/admin/           staff workspace (login + (dashboard)/…)
+src/app/api/             health, catalogue lookup, quotation PDF, import template, auth
+src/components/          ui/ (shadcn), site/, admin/, forms/
+src/features/<domain>/   queries.ts (reads), actions.ts (Server Actions), schema.ts (Zod)
+src/lib/                 auth guard, permissions, money maths, rate limit, audit, env, logger
+tests/unit, tests/e2e    Vitest and Playwright
+```
