@@ -12,6 +12,7 @@ import EmbeddedPostgres from "embedded-postgres";
 
 const PORT = Number(process.env.LOCAL_DB_PORT ?? 54329);
 const DATABASE = "ms_pharma_impex";
+const TEST_DATABASE = "ms_pharma_impex_test"; // used only by the end-to-end tests
 const dataDir = path.resolve(process.cwd(), ".local/pgdata");
 const firstRun = !fs.existsSync(path.join(dataDir, "PG_VERSION"));
 
@@ -30,8 +31,10 @@ async function main() {
 
   const client = pg.getPgClient();
   await client.connect();
-  const exists = await client.query("SELECT 1 FROM pg_database WHERE datname = $1", [DATABASE]);
-  if (!exists.rowCount) await pg.createDatabase(DATABASE);
+  for (const name of [DATABASE, TEST_DATABASE]) {
+    const exists = await client.query("SELECT 1 FROM pg_database WHERE datname = $1", [name]);
+    if (!exists.rowCount) await pg.createDatabase(name);
+  }
   if (!fs.existsSync(path.resolve(process.cwd(), ".env"))) {
     process.stdout.write("No .env found — copy .env.example to .env first.\n");
   }
