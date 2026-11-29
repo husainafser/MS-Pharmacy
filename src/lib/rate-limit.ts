@@ -1,43 +1,49 @@
 import "server-only";
 
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+import { sql } from "drizzle-orm";
+import { getDb } from "@/db";
+import { hashIdentifier } from "@/lib/request-context";
 
-const developmentRequests = new Map<string, { count: number; resetAt: number }>();
+export const rateLimitRules = {
+  "quote-request": { limit: 10, windowSeconds: 60 * 60 },
+  "staff-login": { limit: 5, windowSeconds: 15 * 60 },
+  "staff-login-ip": { limit: 30, windowSeconds: 15 * 60 },
+  upload: { limit: 10, windowSeconds: 10 * 60 }
+} as const;
 
-function upstashLimiter(limit: number, window: `${number} m`) {
-  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) return null;
-  return new Ratelimit({
-    redis: Redis.fromEnv(),
-    limiter: Ratelimit.slidingWindow(limit, window),
-    prefix: "ms-pharma-impex"
-  });
+export type RateLimitScope = keyof typeof rateLimitRules;
+
+export class RateLimitError extends Error {
+  constructor(public readonly retryAfterSeconds: number) {
+    super("Too many attempts. Please wait a few minutes and try again.");
+    this.name = "RateLimitError";
+  }
 }
 
-export async function enforceRateLimit(scope: "quote-request" | "staff-login" | "upload", identifier: string) {
-  const config = {
-    "quote-request": { limit: 8, window: "10 m" as const },
-    "staff-login": { limit: 5, window: "15 m" as const },
-    upload: { limit: 10, window: "10 m" as const }
-  }[scope];
-  const limiter = upstashLimiter(config.limit, config.window);
-  if (limiter) {
-    const result = await limiter.limit(`${scope}:${identifier}`);
-    if (!result.success) throw new Error("Too many requests. Please wait before trying again.");
-    return;
+/**
+ * Fixed-window counter stored in Postgres (atomic upsert), so it works across
+ * serverless instances without Redis. Identifiers are hashed before storage.
+ */
+export async function consumeRateLimit(scope: RateLimitScope, identifier: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const { limit, windowSeconds } = rateLimitRules[scope];
+  const key = `${scope}:${hashIdentifier(identifier)}`;
+  const db = getDb();
+  const rows = await db.execute<{ count: number; retry_after: number }>(sql`
+    INSERT INTO rate_limits (key, count, window_started_at)
+    VALUES (${key}, 1, now())
+    ON CONFLICT (key) DO UPDATE SET
+      count = CASE WHEN rate_limits.window_started_at <= now() - make_interval(secs => ${windowSeconds}) THEN 1 ELSE rate_limits.count + 1 END,
+      window_started_at = CASE WHEN rate_limits.window_started_at <= now() - make_interval(secs => ${windowSeconds}) THEN now() ELSE rate_limits.window_started_at END
+    RETURNING count, GREATEST(0, CEIL(EXTRACT(EPOCH FROM (window_started_at + make_interval(secs => ${windowSeconds}) - now()))))::int AS retry_after
+  `);
+  if (Math.random() < 0.02) {
+    await db.execute(sql`DELETE FROM rate_limits WHERE window_started_at < now() - interval '1 day'`);
   }
-
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Rate limiting is not configured for production.");
-  }
-  const now = Date.now();
-  const key = `${scope}:${identifier}`;
-  const previous = developmentRequests.get(key);
-  if (!previous || now >= previous.resetAt) {
-    developmentRequests.set(key, { count: 1, resetAt: now + 10 * 60_000 });
-    return;
-  }
-  if (previous.count >= config.limit) throw new Error("Too many requests. Please wait before trying again.");
-  previous.count += 1;
+  const row = rows[0];
+  return { allowed: Number(row.count) <= limit, retryAfterSeconds: Number(row.retry_after) };
 }
 
+export async function enforceRateLimit(scope: RateLimitScope, identifier: string): Promise<void> {
+  const result = await consumeRateLimit(scope, identifier);
+  if (!result.allowed) throw new RateLimitError(result.retryAfterSeconds);
+}

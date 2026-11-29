@@ -1,24 +1,24 @@
 import "next-auth";
+import type { StaffRole } from "@/lib/permissions";
 
 declare module "next-auth" {
   interface User {
-    role: "super_admin" | "sales" | "catalogue_manager";
-    mfaEnabled: boolean;
+    role: StaffRole;
+    sessionVersion: number;
   }
 
   interface Session {
     user: {
       id: string;
-      role: "super_admin" | "sales" | "catalogue_manager";
-      mfaEnabled: boolean;
+      role: StaffRole;
+      sessionVersion: number;
     } & NonNullable<Session["user"]>;
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
-    role?: "super_admin" | "sales" | "catalogue_manager";
-    mfaEnabled?: boolean;
+    role?: StaffRole;
+    sessionVersion?: number;
   }
 }
-
