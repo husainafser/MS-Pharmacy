@@ -1,61 +1,53 @@
-import { ShieldCheck } from "lucide-react";
+import { EmptyState, ListToolbar, PageHeader, Pagination, TableCard } from "@/components/admin/list-kit";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listAuditLogs } from "@/features/admin/queries";
-import { requireStaff } from "@/lib/authorization";
+import { requirePermission } from "@/lib/authorization";
+import { formatDateTime, humanize } from "@/lib/format";
+import { firstParam, pageParam, type SearchParams } from "@/lib/pagination";
 
-export default async function AdminAuditLogPage() {
-  await requireStaff();
-  const logs = await listAuditLogs();
+export const metadata = { title: "Audit log" };
 
+const entityTypes = ["medicine", "category", "quote_request", "quotation", "staff_user", "business_settings", "import_batch"];
+
+function summarize(metadata: unknown): string {
+  if (!metadata || typeof metadata !== "object") return "";
+  return Object.entries(metadata as Record<string, unknown>)
+    .slice(0, 6)
+    .map(([key, value]) => `${key}: ${typeof value === "object" && value !== null ? JSON.stringify(value) : String(value)}`)
+    .join(" · ");
+}
+
+export default async function AuditLogPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requirePermission("view_audit");
+  const params = await searchParams;
+  const q = firstParam(params.q);
+  const entityParam = firstParam(params.entity);
+  const entityType = entityTypes.includes(entityParam ?? "") ? entityParam : undefined;
+  const result = await listAuditLogs({ search: q, entityType, page: pageParam(params.page) });
   return (
     <>
-      <div>
-        <p className="text-xs font-bold tracking-[0.16em] text-teal-700">COMPLIANCE & TRACEABILITY</p>
-        <h1 className="mt-2 font-serif text-4xl font-bold text-blue-950">Audit Trail</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Immutable log of administrative and commercial actions across the platform.
-        </p>
-      </div>
-
-      <div className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-5 py-4">Action</th>
-                <th className="px-5 py-4">Entity</th>
-                <th className="px-5 py-4">Actor</th>
-                <th className="px-5 py-4">Timestamp</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {logs.map((log) => (
-                <tr key={log.id}>
-                  <td className="px-5 py-4 font-mono text-xs font-bold text-blue-950">{log.action}</td>
-                  <td className="px-5 py-4">
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">
-                      {log.entityType}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 font-medium text-slate-700">{log.actorName ?? "System / Anonymous"}</td>
-                  <td className="px-5 py-4 whitespace-nowrap text-slate-500">
-                    {new Intl.DateTimeFormat("en-IN", {
-                      dateStyle: "medium",
-                      timeStyle: "medium"
-                    }).format(new Date(log.createdAt))}
-                  </td>
-                </tr>
-              ))}
-              {!logs.length && (
-                <tr>
-                  <td colSpan={4} className="px-5 py-12 text-center text-slate-500">
-                    No audit records logged yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <PageHeader eyebrow="Administration" title="Audit log" description="Every change to medicines, prices, quotations, staff and settings. Records cannot be edited or deleted." />
+      <ListToolbar search={q} searchPlaceholder="Action or staff name" resetHref="/admin/audit-log" filters={[{ name: "entity", label: "Type", value: entityType, options: entityTypes.map((type) => ({ value: type, label: humanize(type) })) }]} />
+      {result.items.length ? (
+        <>
+          <TableCard>
+            <Table>
+              <TableHeader><TableRow><TableHead>When</TableHead><TableHead>Who</TableHead><TableHead>Action</TableHead><TableHead className="hidden lg:table-cell">Details</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {result.items.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{formatDateTime(log.createdAt)}</TableCell>
+                    <TableCell className="text-sm">{log.actorName ?? <span className="text-muted-foreground">Website / system</span>}</TableCell>
+                    <TableCell className="font-mono text-xs">{log.action}</TableCell>
+                    <TableCell className="hidden max-w-md truncate text-xs text-muted-foreground lg:table-cell" title={summarize(log.metadata)}>{summarize(log.metadata)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableCard>
+          <Pagination page={result.page} pageCount={result.pageCount} total={result.total} basePath="/admin/audit-log" params={{ q, entity: entityType }} noun="entries" />
+        </>
+      ) : <div className="mt-4"><EmptyState title="No entries" /></div>}
     </>
   );
 }

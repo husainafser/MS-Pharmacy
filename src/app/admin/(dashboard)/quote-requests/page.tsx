@@ -1,118 +1,69 @@
 import Link from "next/link";
-import { Eye } from "lucide-react";
-import { createDraftQuotationFromRequest } from "@/features/quotations/actions";
-import { listStaffQuoteRequests } from "@/features/admin/queries";
-import { requireStaff } from "@/lib/authorization";
+import { EmptyState, ListToolbar, PageHeader, Pagination, StatusBadge, TableCard } from "@/components/admin/list-kit";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { listQuoteRequests, type QuoteRequestStatus } from "@/features/quote-requests/queries";
+import { requirePermission } from "@/lib/authorization";
+import { countryName } from "@/lib/countries";
+import { formatDateTime } from "@/lib/format";
+import { firstParam, pageParam, type SearchParams } from "@/lib/pagination";
 
-export const dynamic = "force-dynamic";
+export const metadata = { title: "Quote requests" };
 
-const statusStyle: Record<string, string> = {
-  submitted: "bg-blue-50 text-blue-700",
-  under_review: "bg-amber-50 text-amber-800",
-  converted: "bg-teal-50 text-teal-800",
-  closed: "bg-slate-100 text-slate-600"
-};
+const statuses: { value: QuoteRequestStatus; label: string }[] = [
+  { value: "submitted", label: "New" },
+  { value: "under_review", label: "Under review" },
+  { value: "converted", label: "Quotation created" },
+  { value: "closed", label: "Closed" }
+];
 
-export default async function QuoteRequestsPage() {
-  const [requests, staff] = await Promise.all([listStaffQuoteRequests(), requireStaff()]);
-  const canManage = staff.role === "super_admin" || staff.role === "sales";
+export default async function QuoteRequestsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requirePermission("view_quotes");
+  const params = await searchParams;
+  const q = firstParam(params.q);
+  const statusParam = firstParam(params.status);
+  const status = statuses.some((s) => s.value === statusParam) ? (statusParam as QuoteRequestStatus) : undefined;
+  const result = await listQuoteRequests({ search: q, status, page: pageParam(params.page) });
 
   return (
     <>
-      <div>
-        <p className="text-xs font-bold tracking-[0.16em] text-teal-700">COMMERCIAL INTAKE</p>
-        <h1 className="mt-2 font-serif text-4xl font-bold text-blue-950">Quote requests</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Click any request reference or &ldquo;Items&rdquo; to view the customer&rsquo;s requested medicines, quantities, and notes.
-        </p>
-      </div>
-
-      <div className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-5 py-4">Reference</th>
-                <th className="px-5 py-4">Business</th>
-                <th className="px-5 py-4">Items</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Received</th>
-                <th className="px-5 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {requests.map((request: (typeof requests)[number]) => (
-                <tr key={request.id} className="hover:bg-slate-50/60 transition">
-                  <td className="px-5 py-4">
-                    <Link
-                      href={`/admin/quote-requests/${request.id}`}
-                      className="font-bold text-teal-700 hover:text-teal-900 hover:underline"
-                      title="Click to view requested medicines and customer details"
-                    >
-                      {request.reference}
-                    </Link>
-                  </td>
-                  <td className="px-5 py-4">
-                    <p className="font-semibold text-slate-800">{request.businessName}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {request.contactName} · {request.email}
-                    </p>
-                  </td>
-                  <td className="px-5 py-4">
-                    <Link
-                      href={`/admin/quote-requests/${request.id}`}
-                      className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-teal-700 hover:underline"
-                    >
-                      {request.itemCount} {request.itemCount === 1 ? "medicine" : "medicines"}
-                    </Link>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusStyle[request.status]}`}
-                    >
-                      {request.status.replaceAll("_", " ")}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-slate-500">
-                    {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(
-                      new Date(request.createdAt)
-                    )}
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Link
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-700 hover:text-teal-700 transition"
-                        href={`/admin/quote-requests/${request.id}`}
-                        title="View requested items"
-                      >
-                        <Eye size={14} /> Items
-                      </Link>
-                      {canManage && request.status === "submitted" && (
-                        <form action={createDraftQuotationFromRequest}>
-                          <input type="hidden" name="quoteRequestId" value={request.id} />
-                          <button
-                            type="submit"
-                            className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-800 transition"
-                          >
-                            Create draft
-                          </button>
-                        </form>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!requests.length && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-slate-500">
-                    No quote requests have been received yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <PageHeader eyebrow="Sales" title="Quote requests" description="Requests submitted on the website. Open one to review it and create a quotation." />
+      <ListToolbar search={q} searchPlaceholder="Reference, name, company or email" resetHref="/admin/quote-requests" filters={[{ name: "status", label: "Status", value: status, options: statuses }]} />
+      {result.items.length ? (
+        <>
+          <TableCard>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Reference</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="hidden md:table-cell">Country</TableHead>
+                  <TableHead className="text-right">Items</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden sm:table-cell">Received</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {result.items.map((request) => (
+                  <TableRow key={request.id}>
+                    <TableCell><Link href={`/admin/quote-requests/${request.id}`} className="font-mono text-sm font-medium text-primary hover:underline">{request.reference}</Link></TableCell>
+                    <TableCell>
+                      <p className="font-medium">{request.companyName ?? request.fullName}</p>
+                      <p className="text-xs text-muted-foreground">{request.companyName ? `${request.fullName} · ` : ""}{request.email}</p>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">{countryName(request.country)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{request.itemCount}</TableCell>
+                    <TableCell><StatusBadge status={request.status} label={statuses.find((s) => s.value === request.status)?.label} /></TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground sm:table-cell">{formatDateTime(request.createdAt)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableCard>
+          <Pagination page={result.page} pageCount={result.pageCount} total={result.total} basePath="/admin/quote-requests" params={{ q, status }} noun="requests" />
+        </>
+      ) : (
+        <div className="mt-4"><EmptyState title={q || status ? "No requests match these filters" : "No quote requests yet"} description={q || status ? "Try clearing the filters." : "Requests appear here as soon as a customer submits the form on the website."} /></div>
+      )}
     </>
   );
 }

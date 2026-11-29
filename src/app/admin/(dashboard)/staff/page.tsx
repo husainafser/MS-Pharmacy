@@ -1,51 +1,62 @@
-import { ShieldCheck } from "lucide-react";
-import { StaffManager } from "@/components/staff-manager";
-import { listAdminStaff } from "@/features/admin/queries";
-import { requireStaff } from "@/lib/authorization";
+import { ShieldCheck, ShieldOff } from "lucide-react";
+import { ActionButton } from "@/components/forms/action-button";
+import { PageHeader, StatusBadge, TableCard } from "@/components/admin/list-kit";
+import { ChangeRoleForm, CreateStaffDialog, ResetPasswordDialog } from "@/components/admin/staff-forms";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { disableMfa, toggleStaffActive } from "@/features/staff/actions";
+import { listStaff } from "@/features/staff/queries";
+import { requirePermission } from "@/lib/authorization";
+import { formatDateTime } from "@/lib/format";
+import { roleDescriptions, roleLabels, staffRoles } from "@/lib/permissions";
 
-export default async function AdminStaffPage() {
-  const currentStaff = await requireStaff();
-  const staffList = await listAdminStaff();
-  const isSuperAdmin = currentStaff.role === "super_admin";
+export const metadata = { title: "Staff" };
 
+export default async function StaffPage() {
+  const me = await requirePermission("manage_staff");
+  const staff = await listStaff();
   return (
     <>
-      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-bold tracking-[0.16em] text-teal-700">USER ACCESS CONTROL</p>
-          <h1 className="mt-2 font-serif text-4xl font-bold text-blue-950">Staff & Roles</h1>
-          <p className="mt-2 text-sm text-slate-600">Authorized personnel who manage medicines, review quotation requests, and configure settings.</p>
-        </div>
-        <StaffManager
-          staffList={staffList}
-          currentStaffId={currentStaff.id}
-          isSuperAdmin={isSuperAdmin}
-          currentStaffMfa={currentStaff.mfaEnabled}
-        />
-      </div>
-
-      <section className="mt-8 rounded-2xl bg-slate-50 border border-slate-200 p-6">
-        <div className="flex items-start gap-4">
-          <ShieldCheck className="text-teal-700 shrink-0 mt-0.5" size={24} />
-          <div>
-            <h3 className="font-serif text-lg font-bold text-blue-950">Role Permissions (V1)</h3>
-            <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3 text-slate-600">
-              <div className="rounded-xl bg-white p-3 border border-slate-200">
-                <strong className="block text-slate-900 mb-1">Super Admin</strong>
-                Full access: staff management, business settings, quotations, catalogue governance, and audit trails.
-              </div>
-              <div className="rounded-xl bg-white p-3 border border-slate-200">
-                <strong className="block text-slate-900 mb-1">Sales</strong>
-                Review quote requests, draft and issue quotations, manage customer records.
-              </div>
-              <div className="rounded-xl bg-white p-3 border border-slate-200">
-                <strong className="block text-slate-900 mb-1">Catalogue Manager</strong>
-                Import and edit medicine records, manage pricing, categories, and inventory definitions.
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHeader eyebrow="Administration" title="Staff" description="Who can sign in to this workspace and what they can do." actions={<CreateStaffDialog />} />
+      <TableCard>
+        <Table>
+          <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Role</TableHead><TableHead className="hidden md:table-cell">Two-step</TableHead><TableHead>Status</TableHead><TableHead className="hidden lg:table-cell">Last sign-in</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {staff.map((member) => {
+              const self = member.id === me.id;
+              return (
+                <TableRow key={member.id}>
+                  <TableCell><p className="font-medium">{member.name}{self ? <span className="ml-1 text-xs text-muted-foreground">(you)</span> : null}</p><p className="text-xs text-muted-foreground">{member.email}</p></TableCell>
+                  <TableCell>{self ? roleLabels[member.role] : <ChangeRoleForm staffId={member.id} role={member.role} />}</TableCell>
+                  <TableCell className="hidden md:table-cell">{member.mfaEnabled ? <span className="inline-flex items-center gap-1 text-sm text-success"><ShieldCheck className="size-4" aria-hidden="true" />On</span> : <span className="inline-flex items-center gap-1 text-sm text-warning"><ShieldOff className="size-4" aria-hidden="true" />Off</span>}</TableCell>
+                  <TableCell><StatusBadge status={member.active ? "active" : "inactive"} label={member.active ? "Active" : "Deactivated"} /></TableCell>
+                  <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{member.lastSignedInAt ? formatDateTime(member.lastSignedInAt) : "Never"}</TableCell>
+                  <TableCell>
+                    {self ? <p className="text-right text-xs text-muted-foreground">Manage in My account</p> : (
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <ResetPasswordDialog staffId={member.id} name={member.name} />
+                        {member.mfaEnabled ? <ActionButton action={disableMfa} fields={{ staffId: member.id }} confirm={{ title: `Reset two-step verification for ${member.name}?`, description: "Use this if they lost their phone. They will be signed out and can set it up again.", confirmLabel: "Reset" }}>Reset 2-step</ActionButton> : null}
+                        <ActionButton action={toggleStaffActive} fields={{ staffId: member.id }} variant={member.active ? "destructive" : "outline"}
+                          confirm={member.active ? { title: `Deactivate ${member.name}?`, description: "They will be signed out immediately and cannot sign in until reactivated.", confirmLabel: "Deactivate" } : undefined}>
+                          {member.active ? "Deactivate" : "Reactivate"}
+                        </ActionButton>
+                      </div>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableCard>
+      <Card className="mt-8">
+        <CardHeader><CardTitle className="text-base">What each role can do</CardTitle></CardHeader>
+        <CardContent>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            {staffRoles.map((role) => <div key={role} className="rounded-lg border p-3"><dt className="font-medium">{roleLabels[role]}</dt><dd className="mt-1 text-sm text-muted-foreground">{roleDescriptions[role]}</dd></div>)}
+          </dl>
+        </CardContent>
+      </Card>
     </>
   );
 }

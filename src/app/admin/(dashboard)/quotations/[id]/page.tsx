@@ -1,259 +1,147 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, FileText, Printer, Building2, MapPin, Mail, Phone } from "lucide-react";
-import { getAdminQuotation } from "@/features/admin/queries";
-import { requireStaff } from "@/lib/authorization";
-import { formatInr } from "@/lib/money";
+import { ArrowLeft, Download } from "lucide-react";
+import { ActionButton } from "@/components/forms/action-button";
+import { QuotationEditor } from "@/components/admin/quotation-editor";
+import { StatusBadge, TableCard } from "@/components/admin/list-kit";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { transitionQuotation } from "@/features/quotations/actions";
-import type { QuotationStatus } from "@/features/quotations/status";
+import { getQuotation } from "@/features/quotations/queries";
+import { nextQuotationStatuses, transitionLabels } from "@/features/quotations/status";
+import { requirePermission } from "@/lib/authorization";
+import { countryName } from "@/lib/countries";
+import { formatDate, formatDateTime, todayIso } from "@/lib/format";
+import { calculateQuoteTotals, formatInr, parseMoneyToPaise, parseRateToBasisPoints } from "@/lib/money";
+import { can } from "@/lib/permissions";
 
-export const dynamic = "force-dynamic";
+export const metadata = { title: "Quotation" };
 
-const nextStatus: Partial<Record<QuotationStatus, QuotationStatus>> = {
-  draft: "submitted",
-  submitted: "under_review",
-  under_review: "quoted",
-  quoted: "sent",
-  sent: "accepted"
+const confirmations: Partial<Record<string, { title: string; description: string }>> = {
+  sent: { title: "Mark this quotation as sent?", description: "It will be locked for editing. Download the PDF and send it to the customer by email or WhatsApp." },
+  cancelled: { title: "Cancel this quotation?", description: "It will be kept for your records. You can then create a new quotation from the same request." },
+  rejected: { title: "Record that the customer rejected it?", description: "This cannot be undone. You can create a revised quotation from the request afterwards." },
+  accepted: { title: "Record that the customer accepted it?", description: "This cannot be undone." },
+  expired: { title: "Mark as expired?", description: "This cannot be undone." }
 };
 
-const statusStyle: Record<string, string> = {
-  draft: "bg-slate-100 text-slate-700",
-  submitted: "bg-blue-50 text-blue-700",
-  under_review: "bg-amber-50 text-amber-800",
-  quoted: "bg-purple-50 text-purple-700",
-  sent: "bg-teal-50 text-teal-800",
-  accepted: "bg-emerald-50 text-emerald-800",
-  rejected: "bg-red-50 text-red-800",
-  expired: "bg-slate-100 text-slate-500"
-};
-
-export default async function QuotationDetailPage({
-  params
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function QuotationPage({ params }: { params: Promise<{ id: string }> }) {
+  const staff = await requirePermission("view_quotes");
   const { id } = await params;
-  const [quotation, staff] = await Promise.all([getAdminQuotation(id), requireStaff()]);
-
-  if (!quotation) {
-    notFound();
-  }
-
-  const canManage = staff.role === "super_admin" || staff.role === "sales";
-  const next = nextStatus[quotation.status as QuotationStatus];
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const detail = await getQuotation(id);
+  if (!detail) notFound();
+  const { quotation, request, items } = detail;
+  const canManage = can(staff.role, "manage_quotes");
+  const isDraft = quotation.status === "draft";
+  const totals = calculateQuoteTotals(items.map((item) => ({ quantity: item.quantity, unitPricePaise: parseMoneyToPaise(item.unitPrice) ?? 0n, gstRateBasisPoints: parseRateToBasisPoints(item.gstRate) ?? 0 })), parseMoneyToPaise(quotation.discount) ?? 0n);
+  const pastValidity = quotation.status === "sent" && quotation.validUntil < todayIso();
 
   return (
-    <div className="space-y-6">
-      {/* Top navigation & action bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          href="/admin/quotations"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-teal-700 hover:text-teal-800"
-        >
-          <ArrowLeft size={16} /> Back to quotations
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`/api/documents/quotes/${quotation.id}`}
-            download
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-800 shadow-sm transition"
-          >
-            <Download size={14} /> Download PDF
-          </a>
-          {canManage && next && (
-            <form action={transitionQuotation}>
-              <input type="hidden" name="quotationId" value={quotation.id} />
-              <input type="hidden" name="nextStatus" value={next} />
-              <button
-                type="submit"
-                className="rounded-xl bg-blue-950 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-900 transition"
-              >
-                Mark as {next.replaceAll("_", " ")}
-              </button>
-            </form>
+    <>
+      <Link href="/admin/quotations" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"><ArrowLeft className="size-4" aria-hidden="true" />All quotations</Link>
+      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-mono text-2xl font-semibold sm:text-3xl">{quotation.quoteNumber}</h1>
+            <StatusBadge status={quotation.status} />
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            For request <Link href={`/admin/quote-requests/${request.id}`} className="font-mono text-primary hover:underline">{request.reference}</Link> · created {formatDateTime(quotation.createdAt)}{detail.createdByName ? ` by ${detail.createdByName}` : ""}
+          </p>
+          {pastValidity ? <p className="mt-2 text-sm font-medium text-warning">The validity date has passed — consider marking it expired.</p> : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><a href={`/api/documents/quotes/${quotation.id}`} download><Download className="size-4" aria-hidden="true" />{isDraft ? "Preview PDF" : "Download PDF"}</a></Button>
+          {canManage ? nextQuotationStatuses(quotation.status).map((next) => (
+            <ActionButton key={next} action={transitionQuotation} fields={{ quotationId: quotation.id, nextStatus: next }} size="default"
+              variant={next === "sent" || next === "accepted" ? "default" : next === "cancelled" || next === "rejected" ? "destructive" : "outline"}
+              confirm={confirmations[next] ? { ...confirmations[next]!, confirmLabel: transitionLabels[next] } : undefined}>
+              {transitionLabels[next]}
+            </ActionButton>
+          )) : null}
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="min-w-0">
+          {isDraft && canManage ? (
+            <QuotationEditor
+              quotationId={quotation.id}
+              discount={quotation.discount}
+              validUntil={quotation.validUntil}
+              terms={quotation.termsSnapshot}
+              lines={items.map((item) => ({ id: item.id, name: item.productNameSnapshot, detail: [item.skuSnapshot, item.strengthSnapshot, item.packSizeSnapshot].filter(Boolean).join(" · "), quantity: item.quantity, unitPrice: item.unitPrice, gstRate: item.gstRate }))}
+            />
+          ) : (
+            <Card>
+              <CardHeader><CardTitle className="text-base">Items</CardTitle></CardHeader>
+              <CardContent className="px-0 pb-0">
+                <TableCard>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Medicine</TableHead>
+                        <TableHead className="text-right">Qty</TableHead>
+                        <TableHead className="text-right">Unit price</TableHead>
+                        <TableHead className="text-right">GST</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {items.map((item, index) => (
+                        <TableRow key={item.id}>
+                          <TableCell><p className="font-medium">{item.productNameSnapshot}</p><p className="text-xs text-muted-foreground">{[item.skuSnapshot, item.strengthSnapshot, item.packSizeSnapshot].filter(Boolean).join(" · ")}</p></TableCell>
+                          <TableCell className="text-right tabular-nums">{item.quantity.toLocaleString("en-IN")}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatInr(item.unitPrice)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{item.gstRate}%</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatInr(totals.lines[index].lineSubtotalPaise)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                    <TableFooter>
+                      <TableRow><TableCell colSpan={4} className="text-right">Subtotal</TableCell><TableCell className="text-right tabular-nums">{formatInr(totals.subtotalPaise)}</TableCell></TableRow>
+                      {totals.discountPaise > 0n ? <TableRow><TableCell colSpan={4} className="text-right">Discount</TableCell><TableCell className="text-right tabular-nums">−{formatInr(totals.discountPaise)}</TableCell></TableRow> : null}
+                      <TableRow><TableCell colSpan={4} className="text-right">GST</TableCell><TableCell className="text-right tabular-nums">{formatInr(totals.taxPaise)}</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-right font-semibold">Total</TableCell><TableCell className="text-right font-semibold tabular-nums">{formatInr(totals.grandTotalPaise)}</TableCell></TableRow>
+                    </TableFooter>
+                  </Table>
+                </TableCard>
+              </CardContent>
+            </Card>
           )}
+          {!isDraft ? (
+            <Card className="mt-6">
+              <CardHeader><CardTitle className="text-base">Terms</CardTitle></CardHeader>
+              <CardContent><p className="whitespace-pre-wrap text-sm text-muted-foreground">{quotation.termsSnapshot}</p></CardContent>
+            </Card>
+          ) : null}
+        </div>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Customer</CardTitle></CardHeader>
+            <CardContent className="grid gap-1 text-sm">
+              <p className="font-medium">{request.companyName ?? request.fullName}</p>
+              {request.companyName ? <p>{request.fullName}</p> : null}
+              <p className="break-words">{request.email}</p>
+              <p>{request.phone}</p>
+              <p className="text-muted-foreground">{[request.city, countryName(request.country)].join(", ")}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle className="text-base">Summary</CardTitle></CardHeader>
+            <CardContent>
+              <dl className="grid gap-2 text-sm">
+                <div className="flex justify-between"><dt className="text-muted-foreground">Total</dt><dd className="font-semibold tabular-nums">{formatInr(quotation.grandTotal)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted-foreground">Valid until</dt><dd>{formatDate(quotation.validUntil)}</dd></div>
+                {quotation.sentAt ? <div className="flex justify-between"><dt className="text-muted-foreground">Sent</dt><dd>{formatDateTime(quotation.sentAt)}</dd></div> : null}
+                {quotation.decidedAt ? <div className="flex justify-between"><dt className="text-muted-foreground">Closed</dt><dd>{formatDateTime(quotation.decidedAt)}</dd></div> : null}
+              </dl>
+            </CardContent>
+          </Card>
         </div>
       </div>
-
-      {/* Quotation Header Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="font-serif text-3xl font-bold text-blue-950">
-                {quotation.quoteNumber}
-              </h1>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-bold ${
-                  statusStyle[quotation.status] ?? "bg-slate-100 text-slate-700"
-                }`}
-              >
-                {quotation.status.replaceAll("_", " ")}
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Created on{" "}
-              {new Intl.DateTimeFormat("en-IN", {
-                dateStyle: "long",
-                timeStyle: "short"
-              }).format(new Date(quotation.createdAt))}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs uppercase tracking-wider text-slate-400">Grand total</p>
-            <p className="font-serif text-3xl font-bold text-teal-800">
-              {formatInr(Number(quotation.grandTotal))}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Valid until:{" "}
-              <strong>
-                {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(
-                  new Date(quotation.validUntil)
-                )}
-              </strong>
-            </p>
-          </div>
-        </div>
-
-        {/* Customer & Address Details */}
-        <div className="mt-6 grid gap-6 border-t border-slate-100 pt-6 sm:grid-cols-2">
-          <div>
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-              <Building2 size={14} className="text-teal-700" /> Customer Information
-            </h3>
-            <p className="mt-2 text-base font-bold text-slate-900">{quotation.businessName}</p>
-            <p className="text-sm text-slate-600">{quotation.contactName}</p>
-            <div className="mt-2 space-y-1 text-xs text-slate-500">
-              <p className="flex items-center gap-2">
-                <Mail size={12} /> {quotation.email}
-              </p>
-              <p className="flex items-center gap-2">
-                <Phone size={12} /> {quotation.phone}
-              </p>
-              {quotation.gstin && <p className="font-medium text-slate-700">GSTIN: {quotation.gstin}</p>}
-            </div>
-          </div>
-          <div>
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-              <MapPin size={14} className="text-teal-700" /> Delivery Address
-            </h3>
-            {quotation.address ? (
-              <div className="mt-2 text-sm text-slate-600">
-                <p>{quotation.address.line1}</p>
-                {quotation.address.line2 && <p>{quotation.address.line2}</p>}
-                <p>
-                  {quotation.address.city}, {quotation.address.state} — {quotation.address.postalCode}
-                </p>
-                <p>{quotation.address.country === "IN" ? "India" : quotation.address.country}</p>
-              </div>
-            ) : (
-              <p className="mt-2 text-sm text-slate-400 italic">No separate address registered.</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Items in Quotation Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 px-6 py-4">
-          <h2 className="font-serif text-xl font-bold text-blue-950">
-            Quotation Items ({quotation.items.length})
-          </h2>
-          <p className="text-xs text-slate-500">
-            Medicines, strengths, unit prices, GST rates, and totals included in this quotation
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-6 py-3.5">Medicine / Item</th>
-                <th className="px-6 py-3.5">Pack Size</th>
-                <th className="px-6 py-3.5 text-right">Quantity</th>
-                <th className="px-6 py-3.5 text-right">Unit Price</th>
-                <th className="px-6 py-3.5 text-right">GST Rate</th>
-                <th className="px-6 py-3.5 text-right">Line Total</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {quotation.items.map((item: typeof quotation.items[number]) => (
-                <tr key={item.id} className="hover:bg-slate-50/50">
-                  <td className="px-6 py-4">
-                    <p className="font-bold text-blue-950">{item.productNameSnapshot}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {[
-                        item.strengthSnapshot ? `Strength: ${item.strengthSnapshot}` : null,
-                        item.skuSnapshot ? `SKU: ${item.skuSnapshot}` : null
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  </td>
-                  <td className="px-6 py-4 text-slate-600">{item.packSizeSnapshot ?? "—"}</td>
-                  <td className="px-6 py-4 text-right font-semibold text-slate-800">
-                    {item.quantity}
-                  </td>
-                  <td className="px-6 py-4 text-right font-medium text-slate-700">
-                    {formatInr(Number(item.unitPrice))}
-                  </td>
-                  <td className="px-6 py-4 text-right text-slate-600">{item.gstRate}%</td>
-                  <td className="px-6 py-4 text-right font-bold text-teal-800">
-                    {formatInr(Number(item.lineTotal))}
-                  </td>
-                </tr>
-              ))}
-              {!quotation.items.length && (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
-                    No items in this quotation.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Quotation Financials Footer */}
-        <div className="border-t border-slate-100 bg-slate-50/60 p-6">
-          <div className="flex flex-col items-end gap-2 text-sm">
-            <div className="flex w-64 justify-between text-slate-600">
-              <span>Subtotal:</span>
-              <span className="font-semibold text-slate-800">
-                {formatInr(Number(quotation.subtotal))}
-              </span>
-            </div>
-            {Number(quotation.discount) > 0 && (
-              <div className="flex w-64 justify-between text-emerald-700">
-                <span>Discount:</span>
-                <span className="font-semibold">-{formatInr(Number(quotation.discount))}</span>
-              </div>
-            )}
-            <div className="flex w-64 justify-between text-slate-600">
-              <span>GST Total:</span>
-              <span className="font-semibold text-slate-800">
-                {formatInr(Number(quotation.taxTotal))}
-              </span>
-            </div>
-            <div className="flex w-64 justify-between border-t border-slate-200 pt-2 font-serif text-lg font-bold text-blue-950">
-              <span>Grand Total:</span>
-              <span className="text-teal-800">{formatInr(Number(quotation.grandTotal))}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Terms & Notes */}
-      {quotation.termsSnapshot && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Terms & Conditions
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 whitespace-pre-wrap">
-            {quotation.termsSnapshot}
-          </p>
-        </div>
-      )}
-    </div>
+    </>
   );
 }

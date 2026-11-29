@@ -1,22 +1,99 @@
-import { ImportUpload } from "@/components/import-upload";
-import { listAdminMedicines } from "@/features/admin/queries";
-import { requireStaff } from "@/lib/authorization";
+import Link from "next/link";
+import { FileSpreadsheet, Plus } from "lucide-react";
+import { EmptyState, ListToolbar, PageHeader, Pagination, StatusBadge, TableCard } from "@/components/admin/list-kit";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { listAdminMedicines, listAllCategories, type MedicineStatus } from "@/features/catalogue/admin-queries";
+import { requirePermission } from "@/lib/authorization";
+import { formatDate } from "@/lib/format";
 import { formatInr } from "@/lib/money";
+import { firstParam, pageParam, type SearchParams } from "@/lib/pagination";
+import { can } from "@/lib/permissions";
 
-type AdminCatalogueMedicine = {
-  id: string;
-  sku: string;
-  productName: string;
-  category?: string | null;
-  price?: string | number | null;
-  status: string;
-  updatedAt: string | number | Date;
-};
+export const metadata = { title: "Medicines" };
 
-export default async function AdminCataloguePage() {
-  const [medicines, staff] = await Promise.all([listAdminMedicines(), requireStaff()]);
-  const catalogueMedicines = medicines as AdminCatalogueMedicine[];
-  const canManage = staff.role === "super_admin" || staff.role === "catalogue_manager";
-  return <><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="text-xs font-bold tracking-[0.16em] text-teal-700">CATALOGUE GOVERNANCE</p><h1 className="mt-2 font-serif text-4xl font-bold text-blue-950">Medicines and pricing</h1><p className="mt-2 text-sm text-slate-600">Only published products with a verified INR price can appear in the public catalogue.</p></div>{canManage && <div className="w-full sm:w-[330px]"><ImportUpload /></div>}</div><div className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th className="px-5 py-4">SKU</th><th className="px-5 py-4">Product</th><th className="px-5 py-4">Category</th><th className="px-5 py-4">Current price</th><th className="px-5 py-4">Status</th><th className="px-5 py-4">Updated</th></tr></thead><tbody className="divide-y divide-slate-100">{catalogueMedicines.map((medicine: AdminCatalogueMedicine) => <tr key={medicine.id}><td className="px-5 py-4 font-mono text-xs text-slate-600">{medicine.sku}</td><td className="px-5 py-4 font-semibold text-blue-950">{medicine.productName}</td><td className="px-5 py-4 text-slate-600">{medicine.category ?? "Uncategorised"}</td><td className="px-5 py-4 font-semibold text-teal-800">{medicine.price ? formatInr(Number(medicine.price)) : "Unpriced"}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${medicine.status === "published" ? "bg-teal-50 text-teal-800" : "bg-amber-50 text-amber-800"}`}>{medicine.status}</span></td><td className="px-5 py-4 whitespace-nowrap text-slate-500">{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(medicine.updatedAt))}</td></tr>)}{!catalogueMedicines.length && <tr><td colSpan={6} className="px-5 py-12 text-center text-slate-500">No medicine records have been imported. Stage a validated CSV/XLSX batch to begin.</td></tr>}</tbody></table></div></div></>;
+const statuses: { value: MedicineStatus; label: string }[] = [
+  { value: "published", label: "Published" },
+  { value: "draft", label: "Draft" },
+  { value: "archived", label: "Archived" }
+];
+
+export default async function AdminCataloguePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const staff = await requirePermission("view_catalogue");
+  const params = await searchParams;
+  const q = firstParam(params.q);
+  const statusParam = firstParam(params.status);
+  const status = statuses.some((s) => s.value === statusParam) ? (statusParam as MedicineStatus) : undefined;
+  const categoryParam = firstParam(params.category);
+  const [result, categories] = await Promise.all([
+    listAdminMedicines({ search: q, status, categoryId: categoryParam === "none" || /^[0-9a-f-]{36}$/i.test(categoryParam ?? "") ? categoryParam : undefined, page: pageParam(params.page) }),
+    listAllCategories()
+  ]);
+  const canManage = can(staff.role, "manage_catalogue");
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Catalogue"
+        title="Medicines"
+        description="Only published medicines with a price appear on the website."
+        actions={canManage ? (
+          <>
+            <Button asChild variant="outline"><Link href="/admin/catalogue/imports"><FileSpreadsheet className="size-4" aria-hidden="true" />Import</Link></Button>
+            <Button asChild><Link href="/admin/catalogue/new"><Plus className="size-4" aria-hidden="true" />Add medicine</Link></Button>
+          </>
+        ) : null}
+      />
+      <ListToolbar
+        search={q}
+        searchPlaceholder="Name, SKU, generic or manufacturer"
+        resetHref="/admin/catalogue"
+        filters={[
+          { name: "status", label: "Status", value: status, options: statuses },
+          { name: "category", label: "Category", value: categoryParam, options: [{ value: "none", label: "No category" }, ...categories.map((c) => ({ value: c.id, label: c.name }))] }
+        ]}
+      />
+      {result.items.length ? (
+        <>
+          <TableCard>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Medicine</TableHead>
+                  <TableHead className="hidden md:table-cell">Category</TableHead>
+                  <TableHead className="text-right">Price</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden lg:table-cell">Updated</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {result.items.map((medicine) => (
+                  <TableRow key={medicine.id}>
+                    <TableCell>
+                      <Link href={`/admin/catalogue/${medicine.id}`} className="font-medium text-primary hover:underline">{medicine.productName}</Link>
+                      <p className="text-xs text-muted-foreground"><span className="font-mono">{medicine.sku}</span>{medicine.strength ? ` · ${medicine.strength}` : ""}{medicine.prescriptionRequired ? <Badge variant="outline" className="ml-2 border-red-200 px-1 py-0 text-[10px] text-red-800">Rx</Badge> : null}</p>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">{medicine.category ?? <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell className="text-right tabular-nums">{medicine.unitPrice ? <>{formatInr(medicine.unitPrice)}<span className="block text-xs text-muted-foreground">GST {medicine.gstRate}%</span></> : <span className="text-warning">No price</span>}</TableCell>
+                    <TableCell><StatusBadge status={medicine.status} /></TableCell>
+                    <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground lg:table-cell">{formatDate(medicine.updatedAt)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableCard>
+          <Pagination page={result.page} pageCount={result.pageCount} total={result.total} basePath="/admin/catalogue" params={{ q, status, category: categoryParam }} noun="medicines" />
+        </>
+      ) : (
+        <div className="mt-4">
+          <EmptyState
+            title={q || status || categoryParam ? "No medicines match these filters" : "No medicines yet"}
+            description={canManage ? "Add medicines one at a time or import a spreadsheet." : undefined}
+            action={canManage ? <Button asChild><Link href="/admin/catalogue/new">Add medicine</Link></Button> : undefined}
+          />
+        </div>
+      )}
+    </>
+  );
 }
-

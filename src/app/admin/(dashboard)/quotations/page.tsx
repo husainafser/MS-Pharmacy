@@ -1,135 +1,64 @@
 import Link from "next/link";
-import { Download, Eye } from "lucide-react";
-import { listStaffQuotations } from "@/features/admin/queries";
-import { transitionQuotation } from "@/features/quotations/actions";
-import type { QuotationStatus } from "@/features/quotations/status";
+import { EmptyState, ListToolbar, PageHeader, Pagination, StatusBadge, TableCard } from "@/components/admin/list-kit";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { listQuotations } from "@/features/quotations/queries";
+import { quotationStatuses, type QuotationStatus } from "@/features/quotations/status";
+import { requirePermission } from "@/lib/authorization";
+import { formatDate, humanize, todayIso } from "@/lib/format";
 import { formatInr } from "@/lib/money";
-import { requireStaff } from "@/lib/authorization";
+import { firstParam, pageParam, type SearchParams } from "@/lib/pagination";
 
-export const dynamic = "force-dynamic";
+export const metadata = { title: "Quotations" };
 
-const nextStatus: Partial<Record<QuotationStatus, QuotationStatus>> = {
-  draft: "submitted",
-  submitted: "under_review",
-  under_review: "quoted",
-  quoted: "sent",
-  sent: "accepted"
-};
-
-const statusStyle: Record<QuotationStatus, string> = {
-  draft: "bg-slate-100 text-slate-700",
-  submitted: "bg-blue-50 text-blue-700",
-  under_review: "bg-amber-50 text-amber-800",
-  quoted: "bg-purple-50 text-purple-700",
-  sent: "bg-teal-50 text-teal-800",
-  accepted: "bg-emerald-50 text-emerald-800",
-  rejected: "bg-red-50 text-red-800",
-  expired: "bg-slate-100 text-slate-500"
-};
-
-type StaffQuotation = Awaited<ReturnType<typeof listStaffQuotations>>[number];
-
-export default async function QuotationsPage() {
-  const [quotations, staff] = await Promise.all([listStaffQuotations(), requireStaff()]);
-  const canManage = staff.role === "super_admin" || staff.role === "sales";
+export default async function QuotationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requirePermission("view_quotes");
+  const params = await searchParams;
+  const q = firstParam(params.q);
+  const statusParam = firstParam(params.status);
+  const status = (quotationStatuses as readonly string[]).includes(statusParam ?? "") ? (statusParam as QuotationStatus) : undefined;
+  const result = await listQuotations({ search: q, status, page: pageParam(params.page) });
+  const today = todayIso();
 
   return (
     <>
-      <div>
-        <p className="text-xs font-bold tracking-[0.16em] text-teal-700">COMMERCIAL RECORDS</p>
-        <h1 className="mt-2 font-serif text-4xl font-bold text-blue-950">Quotations</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Click any quotation to view its items, prices, and customer details, or download the official PDF.
-        </p>
-      </div>
-
-      <div className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-5 py-4">Quotation</th>
-                <th className="px-5 py-4">Customer</th>
-                <th className="px-5 py-4">Total</th>
-                <th className="px-5 py-4">Valid until</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {quotations.map((quotation: StaffQuotation) => {
-                const next = nextStatus[quotation.status];
-                return (
-                  <tr key={quotation.id} className="hover:bg-slate-50/60 transition">
-                    <td className="px-5 py-4">
-                      <Link
-                        href={`/admin/quotations/${quotation.id}`}
-                        className="font-bold text-teal-700 hover:text-teal-900 hover:underline flex items-center gap-1.5"
-                        title="Click to view quotation items and details"
-                      >
-                        {quotation.quoteNumber}
-                      </Link>
-                    </td>
-                    <td className="px-5 py-4 font-semibold text-slate-700">
-                      {quotation.businessName}
-                    </td>
-                    <td className="px-5 py-4 font-bold text-teal-800">
-                      {formatInr(Number(quotation.grandTotal))}
-                    </td>
-                    <td className="px-5 py-4 text-slate-500">
-                      {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(
-                        new Date(quotation.validUntil)
-                      )}
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusStyle[quotation.status]}`}
-                      >
-                        {quotation.status.replaceAll("_", " ")}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-700 hover:text-teal-700 transition"
-                          href={`/admin/quotations/${quotation.id}`}
-                          title="View items"
-                        >
-                          <Eye size={14} /> Items
-                        </Link>
-                        <a
-                          className="grid size-8 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:border-teal-700 hover:text-teal-700 transition"
-                          href={`/api/documents/quotes/${quotation.id}`}
-                          download
-                          title="Download PDF"
-                        >
-                          <Download size={14} />
-                        </a>
-                        {canManage && next && (
-                          <form action={transitionQuotation}>
-                            <input type="hidden" name="quotationId" value={quotation.id} />
-                            <input type="hidden" name="nextStatus" value={next} />
-                            <button className="rounded-lg bg-blue-950 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-900 transition">
-                              Mark {next.replaceAll("_", " ")}
-                            </button>
-                          </form>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              {!quotations.length && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-slate-500">
-                    No quotations have been created yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <PageHeader eyebrow="Sales" title="Quotations" description="Create quotations from quote requests. Drafts can be edited; sent quotations are locked." />
+      <ListToolbar search={q} searchPlaceholder="Quote number, request, customer" resetHref="/admin/quotations" filters={[{ name: "status", label: "Status", value: status, options: quotationStatuses.map((s) => ({ value: s, label: humanize(s) })) }]} />
+      {result.items.length ? (
+        <>
+          <TableCard>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Quotation</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead className="hidden md:table-cell">Valid until</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {result.items.map((quotation) => (
+                  <TableRow key={quotation.id}>
+                    <TableCell>
+                      <Link href={`/admin/quotations/${quotation.id}`} className="font-mono text-sm font-medium text-primary hover:underline">{quotation.quoteNumber}</Link>
+                      <p className="font-mono text-xs text-muted-foreground">{quotation.reference}</p>
+                    </TableCell>
+                    <TableCell>{quotation.companyName ?? quotation.fullName}</TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">{formatInr(quotation.grandTotal)}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <span className={quotation.status === "sent" && quotation.validUntil < today ? "font-medium text-warning" : undefined}>{formatDate(quotation.validUntil)}</span>
+                    </TableCell>
+                    <TableCell><StatusBadge status={quotation.status} /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableCard>
+          <Pagination page={result.page} pageCount={result.pageCount} total={result.total} basePath="/admin/quotations" params={{ q, status }} noun="quotations" />
+        </>
+      ) : (
+        <div className="mt-4"><EmptyState title={q || status ? "No quotations match these filters" : "No quotations yet"} description="Open a quote request and choose “Create quotation”." action={<Link href="/admin/quote-requests" className="text-sm font-medium text-primary hover:underline">Go to quote requests</Link>} /></div>
+      )}
     </>
   );
 }

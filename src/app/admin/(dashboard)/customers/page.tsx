@@ -1,62 +1,47 @@
-import { listAdminCustomers } from "@/features/admin/queries";
-import { requireStaff } from "@/lib/authorization";
+import Link from "next/link";
+import { EmptyState, ListToolbar, PageHeader, Pagination, TableCard } from "@/components/admin/list-kit";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { listCustomers } from "@/features/admin/queries";
+import { requirePermission } from "@/lib/authorization";
+import { countryName } from "@/lib/countries";
+import { formatDate } from "@/lib/format";
+import { firstParam, pageParam, type SearchParams } from "@/lib/pagination";
 
-export default async function AdminCustomersPage() {
-  await requireStaff();
-  const customers = await listAdminCustomers();
+export const metadata = { title: "Customers" };
 
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requirePermission("view_quotes");
+  const params = await searchParams;
+  const q = firstParam(params.q);
+  const result = await listCustomers({ search: q, page: pageParam(params.page) });
   return (
     <>
-      <div>
-        <p className="text-xs font-bold tracking-[0.16em] text-teal-700">COMMERCIAL ACCOUNTS</p>
-        <h1 className="mt-2 font-serif text-4xl font-bold text-blue-950">Customers</h1>
-        <p className="mt-2 text-sm text-slate-600">Registered businesses and healthcare institutions that have requested quotations.</p>
-      </div>
-
-      <div className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-5 py-4">Business</th>
-                <th className="px-5 py-4">Contact</th>
-                <th className="px-5 py-4">Phone</th>
-                <th className="px-5 py-4">GSTIN</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Registered</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {customers.map((c) => (
-                <tr key={c.id}>
-                  <td className="px-5 py-4 font-semibold text-blue-950">{c.businessName}</td>
-                  <td className="px-5 py-4">
-                    <p className="font-medium text-slate-800">{c.contactName}</p>
-                    <p className="text-xs text-slate-500">{c.email}</p>
-                  </td>
-                  <td className="px-5 py-4 text-slate-600">{c.phone}</td>
-                  <td className="px-5 py-4 font-mono text-xs text-slate-600">{c.gstin ?? "—"}</td>
-                  <td className="px-5 py-4">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${c.active ? "bg-teal-50 text-teal-800" : "bg-slate-100 text-slate-600"}`}>
-                      {c.active ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-slate-500">
-                    {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(c.createdAt))}
-                  </td>
-                </tr>
-              ))}
-              {!customers.length && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-slate-500">
-                    No customer accounts recorded yet. Submitting a quotation request will automatically register the customer.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <PageHeader eyebrow="Sales" title="Customers" description="Everyone who has sent a quote request, grouped by email address." />
+      <ListToolbar search={q} searchPlaceholder="Name, company or email" resetHref="/admin/customers" />
+      {result.items.length ? (
+        <>
+          <TableCard>
+            <Table>
+              <TableHeader><TableRow><TableHead>Customer</TableHead><TableHead className="hidden md:table-cell">Phone</TableHead><TableHead className="hidden sm:table-cell">Country</TableHead><TableHead className="text-right">Requests</TableHead><TableHead className="hidden lg:table-cell">Last request</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {result.items.map((customer) => (
+                  <TableRow key={customer.id}>
+                    <TableCell>
+                      <Link href={`/admin/customers/${customer.id}`} className="font-medium text-primary hover:underline">{customer.companyName ?? customer.fullName}</Link>
+                      <p className="text-xs text-muted-foreground">{customer.companyName ? `${customer.fullName} · ` : ""}{customer.email}</p>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">{customer.phone}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{countryName(customer.country)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{customer.requestCount}</TableCell>
+                    <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{formatDate(customer.lastRequestAt)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableCard>
+          <Pagination page={result.page} pageCount={result.pageCount} total={result.total} basePath="/admin/customers" params={{ q }} noun="customers" />
+        </>
+      ) : <div className="mt-4"><EmptyState title={q ? "No customers match your search" : "No customers yet"} description="Customers are added automatically when they send a quote request." /></div>}
     </>
   );
 }

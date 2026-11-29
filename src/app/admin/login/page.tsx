@@ -1,28 +1,22 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { LoginForm } from "@/components/login-form";
-import { ShieldCheck } from "lucide-react";
+import { LoginForm } from "@/components/admin/login-form";
+import { Logo } from "@/components/site/logo";
+import { getCurrentStaff } from "@/lib/authorization";
 
+export const metadata = { title: "Sign in" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminLoginPage() {
-  const session = await auth();
-  if (session?.user) {
-    redirect("/admin");
-  }
-
+export default async function LoginPage() {
+  if (await getCurrentStaff()) redirect("/admin");
   return (
-    <main className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex size-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 mb-4 ring-1 ring-teal-100">
-            <ShieldCheck size={32} />
-          </div>
-          <p className="text-xs font-bold tracking-[0.18em] text-teal-700 uppercase">Authorized Access</p>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-blue-950">Staff Portal</h1>
-          <p className="mt-2 text-sm text-slate-600">Sign in to manage quotations, catalogue, and commercial requests.</p>
+    <main id="main" className="grid min-h-dvh place-items-center bg-muted/40 px-4 py-12">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex justify-center"><Logo /></div>
+        <div className="rounded-xl border bg-card p-6 shadow-sm sm:p-8">
+          <h1 className="font-serif text-2xl font-bold">Staff sign in</h1>
+          <p className="mt-1 text-sm text-muted-foreground">For MS Pharma Impex team members only.</p>
+          <LoginForm />
         </div>
-        <LoginForm />
       </div>
     </main>
   );
