@@ -63,7 +63,7 @@ export default async function DashboardPage() {
         {tiles.map((tile) => (
           <Link key={tile.label} href={tile.href} className="rounded-xl border bg-card p-5 shadow-xs transition hover:border-primary/40 hover:shadow-sm">
             <p className="text-sm text-muted-foreground">{tile.label}</p>
-            <p className="mt-2 text-3xl font-semibold tabular-nums">{tile.value.toLocaleString("en-IN")}</p>
+            <p className="mt-2 text-3xl font-semibold tabular-nums">{tile.value.toLocaleString("en-US")}</p>
           </Link>
         ))}
       </div>

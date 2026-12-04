@@ -18,6 +18,7 @@ describe("parseProductList", () => {
     expect(products[0]).toMatchObject({ productName: "Monobenzone 20% w/v", strength: "20% w/v", dosageForm: "Cream", unitPrice: "4.50", imageUrl: "/products/cream.svg" });
     expect(products[2]).toMatchObject({ packSize: "100 tabs", dosageForm: "Tablet", unitPrice: "8.00", category: "Antiparasitic & Antimalarial" });
     expect(products[3].unitPrice).toBeNull();
+    expect(parseProductList([header, [1, "Tadalafil 20mg+Sildenafil 100 mg", "100 Tabs", 25]]).products[0].productName).toBe("Tadalafil 20mg + Sildenafil 100 mg");
     expect(skipped).toEqual([{ rowNumber: 6, reason: "No product name", values: ["", "", "10 ml", 22] }]);
   });
 });

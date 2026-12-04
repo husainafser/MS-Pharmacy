@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardList, FileCheck2, Search } from "lucide-react";
+import { ArrowRight, ChevronRight, ClipboardList, FileCheck2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MedicineCard } from "@/components/site/medicine-card";
-import { listPublishedMedicines } from "@/features/catalogue/queries";
+import { listFeaturedMedicines, listPublishedCategories } from "@/features/catalogue/queries";
 
 export const revalidate = 300;
 
@@ -13,7 +13,7 @@ const steps = [
 ];
 
 export default async function HomePage() {
-  const { items } = await listPublishedMedicines({ pageSize: 6 });
+  const [items, categories] = await Promise.all([listFeaturedMedicines(6), listPublishedCategories()]);
   return (
     <>
       <section className="border-b bg-gradient-to-b from-secondary/60 to-background">
@@ -49,7 +49,7 @@ export default async function HomePage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">Catalogue</p>
-            <h2 id="featured-heading" className="mt-2 font-serif text-3xl font-bold">Available products</h2>
+            <h2 id="featured-heading" className="mt-2 font-serif text-3xl font-bold">Featured products</h2>
           </div>
           <Link href="/catalogue" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
             View full catalogue <ArrowRight className="size-4" aria-hidden="true" />
@@ -67,6 +67,28 @@ export default async function HomePage() {
           </div>
         )}
       </section>
+
+      {categories.length ? (
+        <section className="border-t bg-card" aria-labelledby="categories-heading">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">Therapeutic areas</p>
+            <h2 id="categories-heading" className="mt-2 font-serif text-3xl font-bold">Browse by category</h2>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {categories.map((category) => (
+                <li key={category.id}>
+                  <Link href={`/catalogue?category=${category.slug}`} className="group flex h-full items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3 transition hover:border-primary/50 hover:bg-secondary/40">
+                    <span>
+                      <span className="block font-medium">{category.name}</span>
+                      <span className="text-sm text-muted-foreground">{category.medicineCount} {category.medicineCount === 1 ? "product" : "products"}</span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

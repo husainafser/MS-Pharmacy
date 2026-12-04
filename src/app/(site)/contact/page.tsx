@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getBusinessSettings } from "@/features/admin/queries";
 
@@ -32,7 +32,16 @@ export default async function ContactPage() {
             {settings?.phone ? <li className="flex gap-3"><Phone className="size-4 shrink-0 text-primary" aria-hidden="true" /><a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`} className="hover:underline">{settings.phone}</a></li> : null}
             {settings?.legalAddress ? <li className="flex gap-3"><MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" /><span className="whitespace-pre-line">{settings.legalAddress}</span></li> : null}
           </ul>
-        ) : (
+        ) : null}
+        {settings?.phone ? (
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <a href={`https://wa.me/${settings.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-4" aria-hidden="true" />Chat on WhatsApp</a>
+            </Button>
+            {settings.email ? <Button asChild variant="outline" size="sm"><a href={`mailto:${settings.email}`}><Mail className="size-4" aria-hidden="true" />Send an email</a></Button> : null}
+          </div>
+        ) : null}
+        {hasDetails ? null : (
           // TODO(content): fill in email, phone and address in Admin → Settings.
           <p className="mt-4 text-sm text-muted-foreground">Contact details will be published here shortly. Please use the quotation request form in the meantime.</p>
         )}

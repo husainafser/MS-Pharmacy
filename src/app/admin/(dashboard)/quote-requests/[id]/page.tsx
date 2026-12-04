@@ -88,7 +88,7 @@ export default async function QuoteRequestPage({ params }: { params: Promise<{ i
                           <p className="font-medium">{item.productName}</p>
                           <p className="text-xs text-muted-foreground">{[item.sku, item.strength, item.packSize].filter(Boolean).join(" · ")}{item.medicineStatus && item.medicineStatus !== "published" ? ` · now ${item.medicineStatus}` : ""}</p>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{item.quantity.toLocaleString("en-IN")}</TableCell>
+                        <TableCell className="text-right tabular-nums">{item.quantity.toLocaleString("en-US")}</TableCell>
                         <TableCell className="text-right tabular-nums">{item.unitPrice ? formatMoney(item.unitPrice, item.currency) : <span className="text-warning">No price</span>}</TableCell>
                         <TableCell className="hidden text-right tabular-nums sm:table-cell">{item.unitPrice ? formatMoney((parseMoneyToPaise(item.unitPrice) ?? 0n) * BigInt(item.quantity), item.currency) : "—"}</TableCell>
                       </TableRow>

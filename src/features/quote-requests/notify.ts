@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { quoteRequestItems, quoteRequests } from "@/db/schema";
 import { countryName } from "@/lib/countries";
+import { formatDateTime } from "@/lib/format";
 import { siteUrl } from "@/lib/env";
 import { logger } from "@/lib/logger";
 
@@ -34,11 +35,12 @@ async function sendEmail(request: RequestForNotification, adminUrl: string): Pro
   ];
   const html = `<div style="font-family:Arial,sans-serif;color:#0f172a;max-width:640px">
     <h2 style="margin:0 0 4px">New quote request ${escapeHtml(request.reference)}</h2>
-    <p style="margin:0 0 16px;color:#475569">${request.items.length} item(s) · ${new Date(request.createdAt).toUTCString()}</p>
+    <p style="margin:0 0 16px;color:#475569">${request.items.length} ${request.items.length === 1 ? "item" : "items"} · ${escapeHtml(formatDateTime(request.createdAt))}</p>
     <table style="border-collapse:collapse;margin-bottom:16px">${details.filter(([, v]) => v).map(([k, v]) => `<tr><td style="padding:3px 12px 3px 0;color:#64748b">${k}</td><td style="padding:3px 0">${escapeHtml(v!)}</td></tr>`).join("")}</table>
     <table style="border-collapse:collapse;width:100%;margin-bottom:16px"><thead><tr><th style="text-align:left;padding:6px 8px;background:#f1f5f9">Medicine</th><th style="text-align:right;padding:6px 8px;background:#f1f5f9">Qty</th></tr></thead><tbody>${rows}</tbody></table>
     ${request.notes ? `<p style="white-space:pre-wrap;background:#f8fafc;padding:12px;border-radius:8px">${escapeHtml(request.notes)}</p>` : ""}
-    <p><a href="${adminUrl}" style="background:#0f766e;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;display:inline-block">Open in admin</a></p>
+    <p><a href="${adminUrl}" style="background:#0f766e;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;display:inline-block">Open in admin</a>
+    <a href="https://wa.me/${request.phone.replace(/\D/g, "")}" style="margin-left:8px;border:1px solid #cbd5e1;color:#0f172a;padding:9px 16px;border-radius:8px;text-decoration:none;display:inline-block">Reply on WhatsApp</a></p>
   </div>`;
   const text = [`New quote request ${request.reference}`, ...details.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), "", ...request.items.map((i) => `- ${i.productName} (${i.sku}) × ${i.quantity}`), request.notes ? `\nNotes: ${request.notes}` : "", `\nOpen: ${adminUrl}`].join("\n");
 

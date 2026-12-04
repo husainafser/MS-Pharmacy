@@ -28,6 +28,14 @@ export type MedicineFormDefaults = {
   gstRate?: string | null;
 };
 
+/** Built-in illustrations in public/products. */
+const PLACEHOLDERS: [string, string][] = [
+  ["/products/tablet.svg", "Tablets"], ["/products/capsule.svg", "Capsules"], ["/products/injection.svg", "Injection / vial"],
+  ["/products/cream.svg", "Cream, gel or ointment tube"], ["/products/eye-drops.svg", "Eye drops"], ["/products/inhaler.svg", "Inhaler"],
+  ["/products/solution.svg", "Bottle (syrup, solution, lotion)"], ["/products/spray.svg", "Nasal spray"], ["/products/soap.svg", "Soap / face wash"],
+  ["/products/device.svg", "Medical device"], ["/products/oral-jelly.svg", "Oral jelly / sachet"], ["/products/veterinary.svg", "Veterinary"]
+];
+
 const selectClass = "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs aria-invalid:border-destructive";
 
 export function MedicineForm({ defaults, categories }: { defaults: MedicineFormDefaults; categories: { id: string; name: string; active: boolean }[] }) {
@@ -59,7 +67,19 @@ export function MedicineForm({ defaults, categories }: { defaults: MedicineFormD
               </select>
             )}
           </Field>
-          <Field label="Image" name="imageUrl" error={e.imageUrl} className="sm:col-span-2" hint="A site path such as /products/tablet.svg, or an https:// link to an image you have the rights to use. Built-in pictures: tablet, capsule, injection, cream, eye-drops, inhaler, solution, spray, soap, device, veterinary, oral-jelly.">{(p) => <Input {...p} defaultValue={v("imageUrl")} maxLength={500} placeholder="/products/tablet.svg" className="font-mono" />}</Field>
+          <Field label="Placeholder picture" name="imageUrl" error={e.imageUrl} hint="Shown only while the product has no uploaded photos.">
+            {(p) => {
+              const current = v("imageUrl");
+              const custom = current && !PLACEHOLDERS.some(([value]) => value === current);
+              return (
+                <select {...p} defaultValue={current} className={selectClass}>
+                  <option value="">None (generic icon)</option>
+                  {PLACEHOLDERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  {custom ? <option value={current}>Custom link: {current.slice(0, 60)}</option> : null}
+                </select>
+              );
+            }}
+          </Field>
           <Field label="Composition" name="composition" error={e.composition} className="sm:col-span-2" hint="As printed on the label. Use only verified information.">{(p) => <Textarea {...p} defaultValue={v("composition")} rows={2} maxLength={2000} />}</Field>
           <Field label="Description" name="description" error={e.description} className="sm:col-span-2" hint="Shown publicly. Commercial information only — no medical claims or dosing advice.">{(p) => <Textarea {...p} defaultValue={v("description")} rows={4} maxLength={5000} />}</Field>
           <div className="flex items-start gap-3 sm:col-span-2">
@@ -78,7 +98,7 @@ export function MedicineForm({ defaults, categories }: { defaults: MedicineFormD
           <CardDescription>Changing the price keeps the old one in the price history and records the change in the audit log.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
-          <Field label="Unit price (US$ per pack, before GST)" name="unitPrice" error={e.unitPrice}>{(p) => <Input {...p} inputMode="decimal" defaultValue={v("unitPrice")} placeholder="125.50" />}</Field>
+          <Field label="Unit price (US$)" name="unitPrice" error={e.unitPrice} hint="Per pack, before GST. Leave empty to show “Price on request”.">{(p) => <Input {...p} inputMode="decimal" defaultValue={v("unitPrice")} placeholder="125.50" />}</Field>
           <Field label="GST rate (%)" name="gstRate" error={e.gstRate}>{(p) => <Input {...p} inputMode="decimal" defaultValue={v("gstRate")} placeholder="12" />}</Field>
           <Field label="Status" name="status" required error={e.status}>
             {(p) => (

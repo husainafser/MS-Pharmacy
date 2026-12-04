@@ -85,27 +85,27 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
                       <TableRow>
                         <TableHead>Medicine</TableHead>
                         <TableHead className="text-right">Qty</TableHead>
-                        <TableHead className="text-right">Unit price</TableHead>
-                        <TableHead className="text-right">GST</TableHead>
+                        <TableHead className="hidden text-right sm:table-cell">Unit price</TableHead>
+                        <TableHead className="hidden text-right sm:table-cell">GST</TableHead>
                         <TableHead className="text-right">Amount</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {items.map((item, index) => (
                         <TableRow key={item.id}>
-                          <TableCell><p className="font-medium">{item.productNameSnapshot}</p><p className="text-xs text-muted-foreground">{[item.skuSnapshot, item.strengthSnapshot, item.packSizeSnapshot].filter(Boolean).join(" · ")}</p></TableCell>
-                          <TableCell className="text-right tabular-nums">{item.quantity.toLocaleString("en-IN")}</TableCell>
-                          <TableCell className="text-right tabular-nums">{formatMoney(item.unitPrice, quotation.currency)}</TableCell>
-                          <TableCell className="text-right tabular-nums">{item.gstRate}%</TableCell>
+                          <TableCell><p className="font-medium">{item.productNameSnapshot}</p><p className="text-xs text-muted-foreground">{[item.skuSnapshot, item.strengthSnapshot, item.packSizeSnapshot].filter(Boolean).join(" · ")}</p><p className="text-xs text-muted-foreground tabular-nums sm:hidden">{formatMoney(item.unitPrice, quotation.currency)} each · GST {item.gstRate}%</p></TableCell>
+                          <TableCell className="text-right tabular-nums">{item.quantity.toLocaleString("en-US")}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums sm:table-cell">{formatMoney(item.unitPrice, quotation.currency)}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums sm:table-cell">{item.gstRate}%</TableCell>
                           <TableCell className="text-right tabular-nums">{formatMoney(totals.lines[index].lineSubtotalPaise, quotation.currency)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                     <TableFooter>
-                      <TableRow><TableCell colSpan={4} className="text-right">Subtotal</TableCell><TableCell className="text-right tabular-nums">{formatMoney(totals.subtotalPaise, quotation.currency)}</TableCell></TableRow>
-                      {totals.discountPaise > 0n ? <TableRow><TableCell colSpan={4} className="text-right">Discount</TableCell><TableCell className="text-right tabular-nums">−{formatMoney(totals.discountPaise, quotation.currency)}</TableCell></TableRow> : null}
-                      <TableRow><TableCell colSpan={4} className="text-right">GST</TableCell><TableCell className="text-right tabular-nums">{formatMoney(totals.taxPaise, quotation.currency)}</TableCell></TableRow>
-                      <TableRow><TableCell colSpan={4} className="text-right font-semibold">Total</TableCell><TableCell className="text-right font-semibold tabular-nums">{formatMoney(totals.grandTotalPaise, quotation.currency)}</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={2} className="hidden sm:table-cell" /><TableCell colSpan={2} className="text-right">Subtotal</TableCell><TableCell className="text-right tabular-nums">{formatMoney(totals.subtotalPaise, quotation.currency)}</TableCell></TableRow>
+                      {totals.discountPaise > 0n ? <TableRow><TableCell colSpan={2} className="hidden sm:table-cell" /><TableCell colSpan={2} className="text-right">Discount</TableCell><TableCell className="text-right tabular-nums">−{formatMoney(totals.discountPaise, quotation.currency)}</TableCell></TableRow> : null}
+                      <TableRow><TableCell colSpan={2} className="hidden sm:table-cell" /><TableCell colSpan={2} className="text-right">GST</TableCell><TableCell className="text-right tabular-nums">{formatMoney(totals.taxPaise, quotation.currency)}</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={2} className="hidden sm:table-cell" /><TableCell colSpan={2} className="text-right font-semibold">Total</TableCell><TableCell className="text-right font-semibold tabular-nums">{formatMoney(totals.grandTotalPaise, quotation.currency)}</TableCell></TableRow>
                     </TableFooter>
                   </Table>
                 </TableCard>

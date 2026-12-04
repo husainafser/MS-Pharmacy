@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, asc, count, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "@/db";
-import { categories, medicinePrices, medicines } from "@/db/schema";
+import { categories, medicineImages, medicinePrices, medicines } from "@/db/schema";
 import { DEFAULT_PAGE_SIZE, likePattern, toPage, type Page } from "@/lib/pagination";
 
 /** Public catalogue — only published medicines in active (or no) categories. */
@@ -18,6 +18,8 @@ export type CatalogueMedicine = {
   manufacturer: string | null;
   packSize: string | null;
   imageUrl: string | null;
+  /** First uploaded photo, if any (takes precedence over imageUrl). */
+  photoId: string | null;
   prescriptionRequired: boolean;
   category: string | null;
   categorySlug: string | null;
@@ -27,6 +29,11 @@ export type CatalogueMedicine = {
 };
 
 export type CatalogueCategory = { id: string; name: string; slug: string; medicineCount: number };
+
+/** Id of a medicine's main uploaded photo (position 0), or null. */
+export function mainPhotoId() {
+  return sql<string | null>`(select ${medicineImages.id} from ${medicineImages} where ${medicineImages.medicineId} = ${medicines.id} order by ${medicineImages.position}, ${medicineImages.createdAt} limit 1)`;
+}
 
 const publicColumns = {
   id: medicines.id,
@@ -39,6 +46,7 @@ const publicColumns = {
   manufacturer: medicines.manufacturer,
   packSize: medicines.packSize,
   imageUrl: medicines.imageUrl,
+  photoId: mainPhotoId(),
   prescriptionRequired: medicines.prescriptionRequired,
   category: categories.name,
   categorySlug: categories.slug,
@@ -113,4 +121,36 @@ export async function listPublishedCategories(): Promise<CatalogueCategory[]> {
 export async function listPublishedSlugs(): Promise<{ slug: string; updatedAt: Date }[]> {
   if (!isDatabaseConfigured()) return [];
   return getDb().select({ slug: medicines.slug, updatedAt: medicines.updatedAt }).from(medicines).where(eq(medicines.status, "published")).limit(5000);
+}
+
+/** Uploaded photos of one medicine, main photo first. */
+export async function listMedicinePhotos(medicineId: string) {
+  if (!isDatabaseConfigured()) return [];
+  return getDb()
+    .select({ id: medicineImages.id, width: medicineImages.width, height: medicineImages.height })
+    .from(medicineImages)
+    .where(eq(medicineImages.medicineId, medicineId))
+    .orderBy(asc(medicineImages.position), asc(medicineImages.createdAt));
+}
+
+/**
+ * Home page showcase: one priced product from each category (products with photos first),
+ * so the first impression shows variety and real prices rather than the alphabetically first items.
+ */
+export async function listFeaturedMedicines(limit = 6): Promise<CatalogueMedicine[]> {
+  if (!isDatabaseConfigured()) return [];
+  const db = getDb();
+  const hasPhoto = sql`exists (select 1 from ${medicineImages} where ${medicineImages.medicineId} = ${medicines.id})`;
+  const rows = await db
+    .selectDistinctOn([medicines.categoryId], publicColumns)
+    .from(medicines)
+    .innerJoin(categories, and(eq(medicines.categoryId, categories.id), eq(categories.active, true)))
+    .innerJoin(medicinePrices, and(eq(medicinePrices.medicineId, medicines.id), eq(medicinePrices.isCurrent, true)))
+    .where(and(eq(medicines.status, "published"), isNotNull(medicines.categoryId)))
+    .orderBy(medicines.categoryId, desc(hasPhoto), asc(medicines.productName));
+  const featured = rows.sort((a, b) => Number(Boolean(b.photoId)) - Number(Boolean(a.photoId)) || (a.category ?? "").localeCompare(b.category ?? "")).slice(0, limit);
+  if (featured.length >= limit) return featured;
+  const { items } = await listPublishedMedicines({ pageSize: limit * 2 });
+  const seen = new Set(featured.map((item) => item.id));
+  return [...featured, ...items.filter((item) => !seen.has(item.id))].slice(0, limit);
 }

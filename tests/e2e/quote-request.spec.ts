@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import postgres from "postgres";
 import { expectAccessible, unique } from "./helpers";
 
 test("customer adds products and submits a quote request", async ({ page }) => {
@@ -30,15 +31,37 @@ test("customer adds products and submits a quote request", async ({ page }) => {
 
   const email = `buyer-${unique()}@example.com`;
   await page.getByLabel(/^Email/).fill(email);
-  await page.getByLabel(/^Phone/).fill("+44 20 7946 0958");
-  await page.getByLabel(/^Country/).selectOption("GB");
-  await page.getByLabel(/^City/).fill("London");
+  // Choosing the country also sets the phone code and the city list.
+  await page.getByRole("combobox", { name: "Country", exact: true }).selectOption("GB");
+  await expect(page.getByLabel("Country code for phone number")).toHaveValue("GB");
+  const city = page.getByRole("combobox", { name: /^City/ });
+  await city.fill("Manch");
+  await page.getByRole("option", { name: /^Manchester/ }).first().click();
+  await expect(city).toHaveValue("Manchester");
+  // A number that is not valid for the chosen code is rejected with a clear message.
+  await page.getByLabel(/^Phone \/ WhatsApp/).fill("98765 43210");
   await page.getByLabel(/^Company/).fill("E2E Pharmacy Ltd");
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  await page.getByRole("button", { name: "Send quote request" }).click();
+  await expect(page.getByText("Enter a valid phone number for the selected country code.")).toBeVisible();
+  // Choices survive the failed submission (React resets forms after a server action).
+  await expect(page.getByRole("combobox", { name: "Country", exact: true })).toHaveValue("GB");
+  await expect(page.getByLabel("Country code for phone number")).toHaveValue("GB");
+  await expect(city).toHaveValue("Manchester");
+  await page.getByLabel(/^Phone \/ WhatsApp/).fill("020 7946 0958");
   await page.getByRole("checkbox", { name: /I agree/ }).check();
   await page.getByRole("button", { name: "Send quote request" }).click();
 
   await expect(page.getByRole("heading", { name: /we’ve received your request/ })).toBeVisible();
   await expect(page.getByText(/^QR-\d{8}-[A-Z0-9]{8}$/)).toBeVisible();
+  // What was saved is exactly what the buyer chose.
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  try {
+    const [saved] = await sql`select country, city, phone from quote_requests where email = ${email}`;
+    expect(saved).toEqual({ country: "GB", city: "Manchester", phone: "+44 20 7946 0958" });
+  } finally {
+    await sql.end();
+  }
   // The basket is emptied after a successful submission.
   await expect(page.getByRole("link", { name: /Quote request basket, 0 items/ })).toBeVisible();
 });

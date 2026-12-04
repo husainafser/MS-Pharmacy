@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { listAdminMedicines, listAllCategories, type MedicineStatus } from "@/features/catalogue/admin-queries";
 import { requirePermission } from "@/lib/authorization";
 import { formatDate } from "@/lib/format";
+import { ProductThumb } from "@/components/site/product-thumb";
 import { formatMoney } from "@/lib/money";
 import { firstParam, pageParam, type SearchParams } from "@/lib/pagination";
 import { can } from "@/lib/permissions";
@@ -37,7 +38,7 @@ export default async function AdminCataloguePage({ searchParams }: { searchParam
       <PageHeader
         eyebrow="Catalogue"
         title="Medicines"
-        description="Only published medicines with a price appear on the website."
+        description="Only published medicines appear on the website. Those without a price show “Price on request”."
         actions={canManage ? (
           <>
             <Button asChild variant="outline"><Link href="/admin/catalogue/imports"><FileSpreadsheet className="size-4" aria-hidden="true" />Import</Link></Button>
@@ -71,8 +72,13 @@ export default async function AdminCataloguePage({ searchParams }: { searchParam
                 {result.items.map((medicine) => (
                   <TableRow key={medicine.id}>
                     <TableCell>
-                      <Link href={`/admin/catalogue/${medicine.id}`} className="font-medium text-primary hover:underline">{medicine.productName}</Link>
-                      <p className="text-xs text-muted-foreground"><span className="font-mono">{medicine.sku}</span>{medicine.strength ? ` · ${medicine.strength}` : ""}{medicine.prescriptionRequired ? <Badge variant="outline" className="ml-2 border-red-200 px-1 py-0 text-[10px] text-red-800">Rx</Badge> : null}</p>
+                      <div className="flex items-center gap-3">
+                        <ProductThumb photoId={medicine.photoId} imageUrl={medicine.imageUrl} />
+                        <div className="min-w-0">
+                          <Link href={`/admin/catalogue/${medicine.id}`} className="font-medium text-primary hover:underline">{medicine.productName}</Link>
+                          <p className="text-xs text-muted-foreground"><span className="font-mono">{medicine.sku}</span>{medicine.strength ? ` · ${medicine.strength}` : ""}{medicine.prescriptionRequired ? <Badge variant="outline" className="ml-2 border-red-200 px-1 py-0 text-[10px] text-red-800">Rx</Badge> : null}</p>
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{medicine.category ?? <span className="text-muted-foreground">—</span>}</TableCell>
                     <TableCell className="text-right tabular-nums">{medicine.unitPrice ? <>{formatMoney(medicine.unitPrice, medicine.currency)}<span className="block text-xs text-muted-foreground">GST {medicine.gstRate}%</span></> : <span className="text-warning">No price</span>}</TableCell>

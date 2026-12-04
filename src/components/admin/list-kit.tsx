@@ -52,6 +52,9 @@ export function ListToolbar({ search, searchPlaceholder, filters = [], resetHref
   );
 }
 
+/** "products" → "product", "entries" → "entry". */
+const singular = (noun: string) => noun.replace(/ies$/, "y").replace(/s$/, "");
+
 export function Pagination({ page, pageCount, total, basePath, params, noun = "results" }: { page: number; pageCount: number; total: number; basePath: string; params: Record<string, string | undefined>; noun?: string }) {
   const href = (target: number) => {
     const query = new URLSearchParams();
@@ -62,7 +65,7 @@ export function Pagination({ page, pageCount, total, basePath, params, noun = "r
   };
   return (
     <nav aria-label="Pagination" className="mt-4 flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground sm:flex-row">
-      <p>{total.toLocaleString("en-IN")} {noun}{pageCount > 1 ? ` · page ${page} of ${pageCount}` : ""}</p>
+      <p>{total.toLocaleString("en-US")} {total === 1 ? singular(noun) : noun}{pageCount > 1 ? ` · page ${page} of ${pageCount}` : ""}</p>
       {pageCount > 1 ? (
         <div className="flex gap-2">
           {page > 1 ? <Button asChild variant="outline" size="sm"><Link href={href(page - 1)} rel="prev"><ChevronLeft className="size-4" aria-hidden="true" />Previous</Link></Button> : <Button variant="outline" size="sm" disabled><ChevronLeft className="size-4" aria-hidden="true" />Previous</Button>}

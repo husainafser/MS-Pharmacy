@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { StatusBadge } from "@/components/admin/list-kit";
 import { MedicineForm } from "@/components/admin/medicine-form";
+import { MedicinePhotos } from "@/components/admin/medicine-photos";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAdminMedicine, listAllCategories } from "@/features/catalogue/admin-queries";
 import { requirePermission } from "@/lib/authorization";
@@ -18,7 +19,7 @@ export default async function MedicinePage({ params }: { params: Promise<{ id: s
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [data, categories] = await Promise.all([getAdminMedicine(id), listAllCategories()]);
   if (!data) notFound();
-  const { medicine, prices, currentPrice } = data;
+  const { medicine, prices, photos, currentPrice } = data;
   const canManage = can(staff.role, "manage_catalogue");
 
   return (
@@ -32,7 +33,8 @@ export default async function MedicinePage({ params }: { params: Promise<{ id: s
         {medicine.status === "published" ? <Link href={`/catalogue/${medicine.slug}`} target="_blank" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">View on website <ExternalLink className="size-4" aria-hidden="true" /></Link> : null}
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_320px]">
-        <div className="min-w-0">
+        <div className="grid min-w-0 gap-6">
+          <MedicinePhotos medicineId={medicine.id} productName={medicine.productName} photos={photos} canManage={canManage} />
           {canManage ? (
             <MedicineForm
               categories={categories}

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { ProductImage } from "@/components/site/product-image";
 import { AddToQuoteButton } from "@/components/site/quote-cart";
 import type { CatalogueMedicine } from "@/features/catalogue/queries";
+import { productImagePath } from "@/features/catalogue/image-files";
 import { formatMoney } from "@/lib/money";
 
 export function MedicineCard({ medicine, headingLevel = "h2" }: { medicine: CatalogueMedicine; headingLevel?: "h2" | "h3" }) {
@@ -10,9 +11,9 @@ export function MedicineCard({ medicine, headingLevel = "h2" }: { medicine: Cata
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition hover:border-primary/40 hover:shadow-md">
       <div className="relative">
-        <ProductImage src={medicine.imageUrl} alt="" className="aspect-[16/10] border-b" />
+        <ProductImage src={medicine.photoId ? productImagePath(medicine.photoId, "thumb") : medicine.imageUrl} photo={Boolean(medicine.photoId)} alt="" className="aspect-[16/10] border-b" />
         <div className="absolute right-3 top-3 flex flex-wrap justify-end gap-1.5">
-          {medicine.dosageForm ? <Badge variant="secondary" className="bg-white/90">{medicine.dosageForm}</Badge> : null}
+          {medicine.dosageForm ? <Badge variant="secondary" className="border-border bg-white/95">{medicine.dosageForm}</Badge> : null}
           {medicine.prescriptionRequired ? <Badge variant="outline" className="border-red-200 bg-red-50 text-red-800">Rx</Badge> : null}
         </div>
       </div>

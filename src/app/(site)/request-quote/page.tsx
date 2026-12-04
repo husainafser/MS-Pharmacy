@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { QuoteRequestForm } from "@/components/site/quote-request-form";
+import { countryOptions } from "@/lib/countries";
+import { phoneCountryOptions } from "@/lib/phone";
 
 export const metadata: Metadata = {
   title: "Request a quotation",
@@ -17,7 +19,7 @@ export default function RequestQuotePage() {
         </p>
       </header>
       <div className="mt-8">
-        <QuoteRequestForm />
+        <QuoteRequestForm countries={countryOptions} phoneCountries={phoneCountryOptions} />
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -23,6 +24,9 @@ export const quotationStatus = pgEnum("quotation_status", ["draft", "sent", "acc
 export const importStatus = pgEnum("import_status", ["validated", "has_errors", "committed", "discarded"]);
 
 const createdAt = timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
+
+/** Raw binary column (Postgres bytea) for uploaded image files. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 const updatedAt = timestamp("updated_at", { withTimezone: true }).defaultNow().notNull();
 
 export const staffUsers = pgTable("staff_users", {
@@ -97,6 +101,33 @@ export const medicinePrices = pgTable("medicine_prices", {
   index("medicine_prices_medicine_index").on(table.medicineId, table.createdAt),
   check("medicine_prices_currency_check", sql`${table.currency} IN ('USD', 'INR')`),
   check("medicine_prices_amount_check", sql`${table.unitPrice} >= 0 AND ${table.gstRate} >= 0 AND ${table.gstRate} <= 100`)
+]);
+
+export const IMAGE_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/**
+ * Product photos uploaded in the admin. Stored in Postgres so the site needs no extra
+ * file storage. Rows are immutable (replace = delete + upload), so they can be cached forever.
+ */
+export const medicineImages = pgTable("medicine_images", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  medicineId: uuid("medicine_id").notNull().references(() => medicines.id, { onDelete: "cascade" }),
+  /** 0 = main picture shown on cards. */
+  position: integer("position").notNull().default(0),
+  contentType: varchar("content_type", { length: 20 }).notNull(),
+  data: bytea("data").notNull(),
+  byteSize: integer("byte_size").notNull(),
+  thumbContentType: varchar("thumb_content_type", { length: 20 }).notNull(),
+  thumbData: bytea("thumb_data").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  originalName: varchar("original_name", { length: 255 }),
+  createdById: uuid("created_by_id").references(() => staffUsers.id, { onDelete: "set null" }),
+  createdAt
+}, (table) => [
+  index("medicine_images_medicine_position_index").on(table.medicineId, table.position),
+  check("medicine_images_content_type_check", sql`${table.contentType} IN ('image/jpeg', 'image/png', 'image/webp') AND ${table.thumbContentType} IN ('image/jpeg', 'image/png', 'image/webp')`),
+  check("medicine_images_size_check", sql`${table.byteSize} > 0 AND ${table.width} > 0 AND ${table.height} > 0`)
 ]);
 
 /** One row per distinct email. Never overwritten by public submissions; each request keeps its own snapshot. */

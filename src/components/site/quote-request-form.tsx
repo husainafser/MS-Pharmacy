@@ -9,12 +9,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FormError, SubmitButton, type FormState } from "@/components/forms/form-kit";
+import { CityCombobox } from "@/components/site/city-combobox";
+import { PhoneInput, type PhoneCountryOption } from "@/components/site/phone-input";
+import { ProductThumb } from "@/components/site/product-thumb";
 import { cartStore, useCart } from "@/components/site/quote-cart";
 import { submitQuoteRequest } from "@/features/quote-requests/actions";
-import { countryOptions } from "@/lib/countries";
 import { formatMoney } from "@/lib/money";
 
-type Product = { id: string; slug: string; productName: string; strength: string | null; packSize: string | null; manufacturer: string | null; unitPrice: string | null; currency: string | null; prescriptionRequired: boolean };
+type Product = { id: string; slug: string; productName: string; strength: string | null; packSize: string | null; manufacturer: string | null; unitPrice: string | null; currency: string | null; photoId: string | null; imageUrl: string | null; prescriptionRequired: boolean };
 type State = FormState & { reference?: string };
 
 const initial: State = { ok: false };
@@ -25,8 +27,16 @@ async function fetchProducts(query: string): Promise<Product[]> {
   return ((await response.json()) as { items: Product[] }).items;
 }
 
-export function QuoteRequestForm() {
+/**
+ * Country names are passed in from the server: browsers and Node name some countries
+ * differently, which would otherwise cause a hydration mismatch.
+ */
+export function QuoteRequestForm({ countries, phoneCountries }: { countries: { code: string; name: string }[]; phoneCountries: PhoneCountryOption[] }) {
   const [state, action] = useActionState(submitQuoteRequest, initial);
+  const [country, setCountry] = useState("IN");
+  const [phoneCountry, setPhoneCountry] = useState("IN");
+  const [phoneCountryChosen, setPhoneCountryChosen] = useState(false);
+  const [city, setCity] = useState("");
   const cart = useCart();
   const cartIds = Object.keys(cart);
   const [products, setProducts] = useState<Record<string, Product>>({});
@@ -119,8 +129,9 @@ export function QuoteRequestForm() {
               {results.length ? results.map((product) => {
                 const added = Boolean(cart[product.id]);
                 return (
-                  <li key={product.id} className="flex items-center justify-between gap-3 p-3">
-                    <div className="min-w-0">
+                  <li key={product.id} className="flex items-center gap-3 p-3">
+                    <ProductThumb photoId={product.photoId} imageUrl={product.imageUrl} />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{product.productName}</p>
                       <p className="truncate text-xs text-muted-foreground">{[product.strength, product.packSize, product.manufacturer].filter(Boolean).join(" · ")}</p>
                     </div>
@@ -137,9 +148,12 @@ export function QuoteRequestForm() {
             <ul className="divide-y rounded-lg border" aria-label="Selected medicines">
               {lines.map((line) => (
                 <li key={line.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-medium">{line.product?.productName ?? "Loading…"}</p>
-                    {line.product ? <p className="text-xs text-muted-foreground">{[line.product.strength, line.product.packSize, line.product.unitPrice ? `${formatMoney(line.product.unitPrice, line.product.currency)} indicative` : null].filter(Boolean).join(" · ")}</p> : null}
+                  <div className="flex min-w-0 items-center gap-3">
+                    {line.product ? <ProductThumb photoId={line.product.photoId} imageUrl={line.product.imageUrl} /> : null}
+                    <div className="min-w-0">
+                      <p className="font-medium">{line.product?.productName ?? "Loading…"}</p>
+                      {line.product ? <p className="text-xs text-muted-foreground">{[line.product.strength, line.product.packSize, line.product.unitPrice ? `${formatMoney(line.product.unitPrice, line.product.currency)} indicative` : null].filter(Boolean).join(" · ")}</p> : null}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Button type="button" variant="outline" size="icon" className="size-9" aria-label={`Decrease quantity of ${line.product?.productName ?? "item"}`} onClick={() => cartStore.set(line.id, line.quantity - 1)} disabled={line.quantity <= 1}>
@@ -177,15 +191,43 @@ export function QuoteRequestForm() {
           <Field label="Full name" name="fullName" required error={errors.fullName}>{(p) => <Input {...p} defaultValue={v.fullName} autoComplete="name" maxLength={160} />}</Field>
           <Field label="Company / pharmacy / hospital" name="companyName" error={errors.companyName}>{(p) => <Input {...p} defaultValue={v.companyName} autoComplete="organization" maxLength={220} />}</Field>
           <Field label="Email" name="email" required error={errors.email}>{(p) => <Input {...p} type="email" defaultValue={v.email} autoComplete="email" maxLength={320} />}</Field>
-          <Field label="Phone (with country code)" name="phone" required error={errors.phone} hint="WhatsApp number preferred, e.g. +91 98765 43210">{(p) => <Input {...p} type="tel" defaultValue={v.phone} autoComplete="tel" maxLength={25} />}</Field>
+          <Field label="Phone / WhatsApp" name="phone" required error={errors.phone ?? errors.phoneCountry} hint="Select the country code, then enter the number. WhatsApp preferred.">
+            {(p) => (
+              <PhoneInput
+                id={p.id}
+                options={phoneCountries}
+                country={phoneCountry}
+                onCountryChange={(code) => { setPhoneCountry(code); setPhoneCountryChosen(true); }}
+                defaultValue={v.phone}
+                invalid={p["aria-invalid"]}
+                describedBy={p["aria-describedby"]}
+              />
+            )}
+          </Field>
           <Field label="Country" name="country" required error={errors.country}>
             {(p) => (
-              <select {...p} defaultValue={v.country ?? "IN"} autoComplete="country" className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs aria-invalid:border-destructive">
-                {countryOptions.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
+              // Uncontrolled on purpose: React resets forms after a server action, and a reset
+              // returns a select to its default — so the default must be the current choice.
+              <select
+                {...p}
+                defaultValue={country}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setCountry(next);
+                  setCity("");
+                  // The phone code follows the country until the buyer picks one themselves.
+                  if (!phoneCountryChosen && phoneCountries.some((option) => option.code === next)) setPhoneCountry(next);
+                }}
+                autoComplete="country"
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs aria-invalid:border-destructive"
+              >
+                {countries.map((option) => <option key={option.code} value={option.code}>{option.name}</option>)}
               </select>
             )}
           </Field>
-          <Field label="City" name="city" required error={errors.city}>{(p) => <Input {...p} defaultValue={v.city} autoComplete="address-level2" maxLength={100} />}</Field>
+          <Field label="City" name="city" required error={errors.city} hint="Choose from the list or type your city.">
+            {(p) => <CityCombobox id={p.id} name={p.name} country={country} value={city} onChange={setCity} invalid={p["aria-invalid"]} describedBy={p["aria-describedby"]} />}
+          </Field>
           <Field label="Address" name="address" error={errors.address} className="sm:col-span-2">{(p) => <Input {...p} defaultValue={v.address} autoComplete="street-address" maxLength={500} />}</Field>
           <Field label="Postal code" name="postalCode" error={errors.postalCode}>{(p) => <Input {...p} defaultValue={v.postalCode} autoComplete="postal-code" maxLength={20} />}</Field>
           <Field label="GSTIN / VAT / tax ID" name="taxId" error={errors.taxId}>{(p) => <Input {...p} defaultValue={v.taxId} maxLength={30} />}</Field>

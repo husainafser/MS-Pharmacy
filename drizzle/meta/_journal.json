@@ -22,6 +22,13 @@
       "when": 1796404712811,
       "tag": "0002_usd_prices_and_images",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796407814134,
+      "tag": "0003_medicine_images",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/login-form";
 import { Logo } from "@/components/site/logo";
@@ -16,7 +17,11 @@ export default async function LoginPage() {
           <h1 className="font-serif text-2xl font-bold">Staff sign in</h1>
           <p className="mt-1 text-sm text-muted-foreground">For MS Pharma Impex team members only.</p>
           <LoginForm />
+          <p className="mt-5 border-t pt-4 text-xs leading-5 text-muted-foreground">
+            Forgot your password or lost your authenticator? Ask a super admin to set a new password in Staff. If no super admin can sign in, see “Emergency access” in the README.
+          </p>
         </div>
+        <p className="mt-6 text-center text-sm"><Link href="/" className="font-medium text-primary hover:underline">← Back to the website</Link></p>
       </div>
     </main>
   );

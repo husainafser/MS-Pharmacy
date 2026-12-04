@@ -155,7 +155,8 @@ export function parseProductList(rows: unknown[][]): { products: ParsedProduct[]
       group = serialNumber;
       indexInGroup = 0;
     }
-    const productName = tidy(rawName);
+    // "100 mg+Paracetamol" → "100 mg + Paracetamol" for combination products.
+    const productName = tidy(rawName).replace(/\s*\+\s*/g, " + ");
     if (!productName) {
       skipped.push({ rowNumber, reason: "No product name", values: row });
       return;

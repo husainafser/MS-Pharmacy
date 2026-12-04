@@ -135,6 +135,16 @@ Use Neon's *branching* integration (one database branch per preview) or a separa
 Prices are US dollars. Categories, dosage forms and pictures (`public/products/*.svg`) are first
 guesses to review in Admin → Catalogue. Existing SKUs are never overwritten, so it is safe to re-run.
 
+**Product photos:** upload them in Admin → Medicines → (product) → Photos. Several photos per
+product; the first is the main picture. Photos are resized in the browser (max 2000 px, plus a
+640 px thumbnail) and stored in Postgres, so no extra storage service is needed. They are served
+from `/api/product-images/<id>` with year-long caching.
+
+**Quote form cities and phone codes:** city suggestions are static files in `public/data/cities`
+built from GeoNames (CC BY 4.0, credited in the footer); refresh them with
+`scripts/build-city-lists.ts`. Phone numbers are checked per country with `libphonenumber-js` and
+stored in international format (e.g. `+91 98765 43210`).
+
 **Future migrations:** after changing `src/db/schema.ts`, run `npm run db:generate`, review the SQL
 in `drizzle/`, commit it, and run `npm run db:migrate` against production **before** deploying code
 that needs it. Never edit or delete a migration that has already run in production.

@@ -66,18 +66,18 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
       </form>
 
       {categories.length ? (
-        <nav aria-label="Categories" className="mt-6 flex gap-2 overflow-x-auto pb-2">
+        <nav aria-label="Categories" className="mt-6 flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible">
           <Link href={linkFor()} aria-current={!category ? "page" : undefined} className={cn("shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition", !category ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/50")}>All</Link>
           {categories.map((item) => (
             <Link key={item.id} href={linkFor(item.slug)} aria-current={category === item.slug ? "page" : undefined} className={cn("shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition", category === item.slug ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/50")}>
-              {item.name} <span className="opacity-70">({item.medicineCount})</span>
+              {item.name} <span className={category === item.slug ? "opacity-90" : "text-muted-foreground"}>({item.medicineCount})</span>
             </Link>
           ))}
         </nav>
       ) : null}
 
       <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
-        {result.total.toLocaleString("en-IN")} {result.total === 1 ? "product" : "products"}
+        {result.total.toLocaleString("en-US")} {result.total === 1 ? "product" : "products"}
         {activeCategory ? ` in ${activeCategory.name}` : ""}
         {q ? ` matching “${q}”` : ""}
       </p>

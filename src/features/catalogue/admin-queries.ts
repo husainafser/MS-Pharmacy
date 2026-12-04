@@ -2,7 +2,8 @@ import "server-only";
 
 import { and, asc, count, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
-import { categories, medicinePrices, medicines, staffUsers } from "@/db/schema";
+import { categories, medicineImages, medicinePrices, medicines, staffUsers } from "@/db/schema";
+import { mainPhotoId } from "@/features/catalogue/queries";
 import { DEFAULT_PAGE_SIZE, likePattern, toPage } from "@/lib/pagination";
 
 export type MedicineStatus = "draft" | "published" | "archived";
@@ -25,6 +26,8 @@ export async function listAdminMedicines(options: { search?: string; status?: Me
       sku: medicines.sku,
       productName: medicines.productName,
       strength: medicines.strength,
+      imageUrl: medicines.imageUrl,
+      photoId: mainPhotoId(),
       status: medicines.status,
       prescriptionRequired: medicines.prescriptionRequired,
       category: categories.name,
@@ -55,7 +58,12 @@ export async function getAdminMedicine(id: string) {
     .where(eq(medicinePrices.medicineId, id))
     .orderBy(desc(medicinePrices.createdAt))
     .limit(50);
-  return { medicine, prices, currentPrice: prices.find((price) => price.isCurrent) ?? null };
+  const photos = await db
+    .select({ id: medicineImages.id, width: medicineImages.width, height: medicineImages.height, byteSize: medicineImages.byteSize, originalName: medicineImages.originalName, createdAt: medicineImages.createdAt })
+    .from(medicineImages)
+    .where(eq(medicineImages.medicineId, id))
+    .orderBy(asc(medicineImages.position), asc(medicineImages.createdAt));
+  return { medicine, prices, photos, currentPrice: prices.find((price) => price.isCurrent) ?? null };
 }
 
 export async function listAllCategories() {

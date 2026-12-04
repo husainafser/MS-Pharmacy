@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const principles = [
   { title: "Reviewed catalogue", text: "Products are published by our catalogue team. Prices shown online are indicative and confirmed in each quotation." },
   { title: "Every request is reviewed", text: "A member of our team checks each request for availability, pricing and the documentation required for supply." },
-  { title: "Clear quotations", text: "Quotations list each product, quantity, unit price, GST, validity and the terms that apply." }
+  { title: "Clear quotations", text: "Quotations list each product, quantity, unit price, applicable taxes, validity and the terms that apply." }
 ];
 
 export default function AboutPage() {

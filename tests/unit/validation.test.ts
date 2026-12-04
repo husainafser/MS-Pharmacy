@@ -15,7 +15,8 @@ const validRequest = {
   fullName: "Asha Mehta",
   companyName: "",
   email: "Asha@Example.com ",
-  phone: "+91 98765 43210",
+  phoneCountry: "IN",
+  phone: "98765 43210",
   country: "in",
   city: "Mumbai",
   address: "",
@@ -33,6 +34,21 @@ describe("quote request schema", () => {
     expect(result.country).toBe("IN");
     expect(result.companyName).toBeNull();
     expect(result.items[0].quantity).toBe(5);
+    expect(result.phone).toBe("+91 98765 43210");
+  });
+
+  it("validates the phone number against the chosen country code", () => {
+    expect(quoteRequestSchema.parse({ ...validRequest, phoneCountry: "GB", phone: "020 7946 0958" }).phone).toBe("+44 20 7946 0958");
+    expect(quoteRequestSchema.parse({ ...validRequest, phoneCountry: "AE", phone: "+971 50 123 4567" }).phone).toBe("+971 50 123 4567");
+    expect(quoteRequestSchema.safeParse({ ...validRequest, phoneCountry: "GB", phone: "98765 43210" }).success).toBe(false);
+    expect(quoteRequestSchema.safeParse({ ...validRequest, phoneCountry: "XX" }).success).toBe(false);
+  });
+
+  it("reports an invalid phone together with other errors", () => {
+    const result = quoteRequestSchema.safeParse({ ...validRequest, email: "nope", phone: "12" });
+    expect(result.success).toBe(false);
+    const fields = result.error!.issues.map((issue) => issue.path.join("."));
+    expect(fields).toEqual(expect.arrayContaining(["email", "phone"]));
   });
 
   it.each([

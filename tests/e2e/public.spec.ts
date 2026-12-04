@@ -20,7 +20,7 @@ test.describe("public site", () => {
     await expect(page.getByText(/products? matching “Capsule”/)).toBeVisible();
     const first = page.locator("article h2 a").first();
     const name = await first.innerText();
-    expect(name).toContain("Capsule");
+    expect(name.toLowerCase()).toContain("capsule"); // search is case-insensitive
     await first.click();
     await expect(page.locator("h1")).toHaveText(name);
     await expectAccessible(page);

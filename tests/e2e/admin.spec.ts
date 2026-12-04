@@ -1,3 +1,4 @@
+import { deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 import { admin, expectAccessible, signIn, signInAsAdmin, unique } from "./helpers";
 
@@ -158,4 +159,52 @@ test("admin adds a medicine with a price and publishes it", async ({ page }) => 
 
   await page.goto(`/catalogue?q=${sku}`);
   await expect(page.getByRole("link", { name: `E2E Product ${sku}` })).toBeVisible();
+});
+
+/** A real, decodable solid-colour PNG (the uploader resizes it in the browser). */
+function solidPng(width: number, height: number, [r, g, b]: [number, number, number]) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (buf: Buffer) => { let c = 0xffffffff; for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type: string, data: Buffer) => { const body = Buffer.concat([Buffer.from(type), data]); const out = Buffer.alloc(body.length + 8); out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc(body), body.length + 4); return out; };
+  const header = Buffer.alloc(13); header.writeUInt32BE(width, 0); header.writeUInt32BE(height, 4); header[8] = 8; header[9] = 2;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, () => [r, g, b]).flat())]);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))), chunk("IEND", Buffer.alloc(0))]);
+}
+
+test("admin uploads, reorders and deletes product photos", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/catalogue?status=published");
+  await page.getByRole("row").nth(1).getByRole("link").first().click();
+  await expect(page.getByText("Photos", { exact: true })).toBeVisible();
+  const photos = page.getByRole("list", { name: "Product photos" }).locator("li");
+  const before = await photos.count();
+
+  await page.getByTestId("photo-file-input").setInputFiles([
+    { name: "front.png", mimeType: "image/png", buffer: solidPng(1200, 900, [15, 118, 110]) },
+    { name: "back.png", mimeType: "image/png", buffer: solidPng(900, 1200, [245, 158, 11]) }
+  ]);
+  await expect(page.getByText("2 photos uploaded.")).toBeVisible();
+  await expect(photos).toHaveCount(before + 2);
+
+  // Make the last photo the main one, then delete it again.
+  await photos.last().getByRole("button", { name: "Make main" }).click();
+  await expect(page.getByText("Main photo updated.")).toBeVisible();
+  await expect(photos.first().getByText("Main photo")).toBeVisible();
+  await expect(photos.first()).toContainText("900×1200");
+
+  // Served from our own route with long-lived caching.
+  const src = await photos.first().locator("img").getAttribute("src");
+  const response = await page.request.get(src!);
+  expect(response.headers()["content-type"]).toMatch(/^image\/(webp|jpeg)$/);
+  expect(response.headers()["cache-control"]).toContain("immutable");
+
+  await photos.first().getByRole("button", { name: /^Delete photo/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete photo" }).click();
+  await expect(page.getByText("Photo deleted.")).toBeVisible();
+  await expect(photos).toHaveCount(before + 1);
+
+  // Non-images are refused even if renamed.
+  await page.getByTestId("photo-file-input").setInputFiles([{ name: "evil.png", mimeType: "image/png", buffer: Buffer.from("<svg onload=alert(1)>") }]);
+  await expect(page.getByText("This file could not be read as an image.")).toBeVisible();
+  await expect(photos).toHaveCount(before + 1);
 });
