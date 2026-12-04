@@ -14,7 +14,7 @@ import fs from "node:fs";
 import postgres from "postgres";
 
 const apply = process.argv.includes("--apply");
-const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+const url = process.env.DATABASE_URL;
 
 type JournalEntry = { tag: string; when: number };
 type Snapshot = { tables: Record<string, { name: string; schema: string; columns: Record<string, unknown> }> };
