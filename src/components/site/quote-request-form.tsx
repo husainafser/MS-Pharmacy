@@ -12,9 +12,9 @@ import { Field, FormError, SubmitButton, type FormState } from "@/components/for
 import { cartStore, useCart } from "@/components/site/quote-cart";
 import { submitQuoteRequest } from "@/features/quote-requests/actions";
 import { countryOptions } from "@/lib/countries";
-import { formatInr } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 
-type Product = { id: string; slug: string; productName: string; strength: string | null; packSize: string | null; manufacturer: string | null; unitPrice: string | null; prescriptionRequired: boolean };
+type Product = { id: string; slug: string; productName: string; strength: string | null; packSize: string | null; manufacturer: string | null; unitPrice: string | null; currency: string | null; prescriptionRequired: boolean };
 type State = FormState & { reference?: string };
 
 const initial: State = { ok: false };
@@ -139,7 +139,7 @@ export function QuoteRequestForm() {
                 <li key={line.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="font-medium">{line.product?.productName ?? "Loading…"}</p>
-                    {line.product ? <p className="text-xs text-muted-foreground">{[line.product.strength, line.product.packSize, line.product.unitPrice ? `${formatInr(line.product.unitPrice)} indicative` : null].filter(Boolean).join(" · ")}</p> : null}
+                    {line.product ? <p className="text-xs text-muted-foreground">{[line.product.strength, line.product.packSize, line.product.unitPrice ? `${formatMoney(line.product.unitPrice, line.product.currency)} indicative` : null].filter(Boolean).join(" · ")}</p> : null}
                   </div>
                   <div className="flex items-center gap-2">
                     <Button type="button" variant="outline" size="icon" className="size-9" aria-label={`Decrease quantity of ${line.product?.productName ?? "item"}`} onClick={() => cartStore.set(line.id, line.quantity - 1)} disabled={line.quantity <= 1}>

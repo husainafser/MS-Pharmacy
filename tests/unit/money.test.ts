@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { basisPointsToRate, calculateQuoteTotals, formatInr, paiseToDecimal, parseMoneyToPaise, parseRateToBasisPoints } from "@/lib/money";
+import { basisPointsToRate, calculateQuoteTotals, formatMoney, paiseToDecimal, parseMoneyToPaise, parseRateToBasisPoints } from "@/lib/money";
 
 describe("parseMoneyToPaise", () => {
   it.each([
@@ -10,6 +10,8 @@ describe("parseMoneyToPaise", () => {
     ["₹ 1,25,000.05", 12500005n],
     ["Rs. 10", 1000n],
     ["INR 0.01", 1n],
+    ["$49.99", 4999n],
+    ["USD 1,250", 125000n],
     [0, 0n],
     ["0", 0n]
   ])("parses %s", (input, expected) => {
@@ -103,9 +105,13 @@ describe("calculateQuoteTotals", () => {
   });
 });
 
-describe("formatInr", () => {
-  it("formats with Indian grouping", () => {
-    expect(formatInr("125000.5")).toBe("₹1,25,000.50");
-    expect(formatInr(12550n)).toBe("₹125.50");
+describe("formatMoney", () => {
+  it("formats US dollars by default", () => {
+    expect(formatMoney("125000.5")).toBe("$125,000.50");
+    expect(formatMoney(12550n)).toBe("$125.50");
+  });
+
+  it("formats legacy rupee amounts with Indian grouping", () => {
+    expect(formatMoney("125000.5", "INR")).toBe("₹1,25,000.50");
   });
 });

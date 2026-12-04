@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { listAdminMedicines, listAllCategories, type MedicineStatus } from "@/features/catalogue/admin-queries";
 import { requirePermission } from "@/lib/authorization";
 import { formatDate } from "@/lib/format";
-import { formatInr } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { firstParam, pageParam, type SearchParams } from "@/lib/pagination";
 import { can } from "@/lib/permissions";
 
@@ -75,7 +75,7 @@ export default async function AdminCataloguePage({ searchParams }: { searchParam
                       <p className="text-xs text-muted-foreground"><span className="font-mono">{medicine.sku}</span>{medicine.strength ? ` · ${medicine.strength}` : ""}{medicine.prescriptionRequired ? <Badge variant="outline" className="ml-2 border-red-200 px-1 py-0 text-[10px] text-red-800">Rx</Badge> : null}</p>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{medicine.category ?? <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell className="text-right tabular-nums">{medicine.unitPrice ? <>{formatInr(medicine.unitPrice)}<span className="block text-xs text-muted-foreground">GST {medicine.gstRate}%</span></> : <span className="text-warning">No price</span>}</TableCell>
+                    <TableCell className="text-right tabular-nums">{medicine.unitPrice ? <>{formatMoney(medicine.unitPrice, medicine.currency)}<span className="block text-xs text-muted-foreground">GST {medicine.gstRate}%</span></> : <span className="text-warning">No price</span>}</TableCell>
                     <TableCell><StatusBadge status={medicine.status} /></TableCell>
                     <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground lg:table-cell">{formatDate(medicine.updatedAt)}</TableCell>
                   </TableRow>

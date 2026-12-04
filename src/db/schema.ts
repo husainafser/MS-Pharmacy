@@ -66,6 +66,8 @@ export const medicines = pgTable("medicines", {
   composition: text("composition"),
   description: text("description"),
   packSize: varchar("pack_size", { length: 80 }),
+  /** Site-relative path (e.g. /products/tablet.svg) or an https:// URL. */
+  imageUrl: varchar("image_url", { length: 500 }),
   prescriptionRequired: boolean("prescription_required").notNull().default(true),
   status: medicineStatus("status").notNull().default("draft"),
   categoryId: uuid("category_id").references(() => categories.id, { onDelete: "set null" }),
@@ -83,7 +85,7 @@ export const medicines = pgTable("medicines", {
 export const medicinePrices = pgTable("medicine_prices", {
   id: uuid("id").defaultRandom().primaryKey(),
   medicineId: uuid("medicine_id").notNull().references(() => medicines.id, { onDelete: "restrict" }),
-  currency: varchar("currency", { length: 3 }).notNull().default("INR"),
+  currency: varchar("currency", { length: 3 }).notNull().default("USD"),
   unitPrice: numeric("unit_price", { precision: 12, scale: 2 }).notNull(),
   gstRate: numeric("gst_rate", { precision: 5, scale: 2 }).notNull().default("0"),
   isCurrent: boolean("is_current").notNull().default(true),
@@ -93,7 +95,7 @@ export const medicinePrices = pgTable("medicine_prices", {
 }, (table) => [
   uniqueIndex("medicine_prices_one_current_unique").on(table.medicineId).where(sql`${table.isCurrent}`),
   index("medicine_prices_medicine_index").on(table.medicineId, table.createdAt),
-  check("medicine_prices_currency_check", sql`${table.currency} = 'INR'`),
+  check("medicine_prices_currency_check", sql`${table.currency} IN ('USD', 'INR')`),
   check("medicine_prices_amount_check", sql`${table.unitPrice} >= 0 AND ${table.gstRate} >= 0 AND ${table.gstRate} <= 100`)
 ]);
 
@@ -161,7 +163,7 @@ export const quotations = pgTable("quotations", {
   quoteRequestId: uuid("quote_request_id").notNull().references(() => quoteRequests.id, { onDelete: "restrict" }),
   customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "restrict" }),
   status: quotationStatus("status").notNull().default("draft"),
-  currency: varchar("currency", { length: 3 }).notNull().default("INR"),
+  currency: varchar("currency", { length: 3 }).notNull().default("USD"),
   subtotal: numeric("subtotal", { precision: 14, scale: 2 }).notNull().default("0"),
   discount: numeric("discount", { precision: 14, scale: 2 }).notNull().default("0"),
   taxTotal: numeric("tax_total", { precision: 14, scale: 2 }).notNull().default("0"),
@@ -181,7 +183,7 @@ export const quotations = pgTable("quotations", {
   index("quotations_request_index").on(table.quoteRequestId),
   index("quotations_status_created_index").on(table.status, table.createdAt),
   index("quotations_customer_index").on(table.customerId),
-  check("quotations_currency_check", sql`${table.currency} = 'INR'`),
+  check("quotations_currency_check", sql`${table.currency} IN ('USD', 'INR')`),
   check("quotations_totals_check", sql`${table.subtotal} >= 0 AND ${table.discount} >= 0 AND ${table.discount} <= ${table.subtotal} AND ${table.taxTotal} >= 0 AND ${table.grandTotal} >= 0`)
 ]);
 

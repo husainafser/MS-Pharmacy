@@ -30,6 +30,7 @@ export async function listAdminMedicines(options: { search?: string; status?: Me
       category: categories.name,
       unitPrice: medicinePrices.unitPrice,
       gstRate: medicinePrices.gstRate,
+      currency: medicinePrices.currency,
       updatedAt: medicines.updatedAt
     }).from(medicines)
       .leftJoin(categories, eq(medicines.categoryId, categories.id))
@@ -48,7 +49,7 @@ export async function getAdminMedicine(id: string) {
   const medicine = await db.query.medicines.findFirst({ where: eq(medicines.id, id) });
   if (!medicine) return null;
   const prices = await db
-    .select({ id: medicinePrices.id, unitPrice: medicinePrices.unitPrice, gstRate: medicinePrices.gstRate, isCurrent: medicinePrices.isCurrent, createdAt: medicinePrices.createdAt, createdBy: staffUsers.name })
+    .select({ id: medicinePrices.id, unitPrice: medicinePrices.unitPrice, gstRate: medicinePrices.gstRate, currency: medicinePrices.currency, isCurrent: medicinePrices.isCurrent, createdAt: medicinePrices.createdAt, createdBy: staffUsers.name })
     .from(medicinePrices)
     .leftJoin(staffUsers, eq(medicinePrices.createdById, staffUsers.id))
     .where(eq(medicinePrices.medicineId, id))

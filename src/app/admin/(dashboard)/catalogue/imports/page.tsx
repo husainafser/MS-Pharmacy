@@ -28,7 +28,7 @@ export default async function ImportsPage({ searchParams }: { searchParams: Prom
           <CardHeader><CardTitle className="text-base">File format</CardTitle></CardHeader>
           <CardContent className="grid gap-3 text-sm text-muted-foreground">
             <p>.xlsx or UTF-8 .csv, up to 4 MB and {MAX_IMPORT_ROWS.toLocaleString("en-IN")} rows. The first row must contain column headings.</p>
-            <p><strong className="text-foreground">Required:</strong> SKU, Product Name. <strong className="text-foreground">Optional:</strong> Generic Name, Strength, Dosage Form, Manufacturer, Pack Size, Category, Unit Price INR, GST Rate, Prescription Required (yes/no), Publish (yes/no), Description, Composition.</p>
+            <p><strong className="text-foreground">Required:</strong> SKU, Product Name. <strong className="text-foreground">Optional:</strong> Generic Name, Strength, Dosage Form, Manufacturer, Pack Size, Category, Image URL, Unit Price USD, GST Rate, Prescription Required (yes/no), Publish (yes/no), Description, Composition.</p>
             <p>Existing SKUs are updated; new SKUs are added as drafts unless Publish is “yes”. A changed price is saved as a new price with history.</p>
             <a href="/api/admin/import-template" className="inline-flex w-fit items-center gap-1.5 font-medium text-primary hover:underline"><Download className="size-4" aria-hidden="true" />Download template (.csv)</a>
           </CardContent>

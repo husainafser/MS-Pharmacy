@@ -21,6 +21,7 @@ export async function listQuotations(options: { search?: string; status?: Quotat
       quoteNumber: quotations.quoteNumber,
       status: quotations.status,
       grandTotal: quotations.grandTotal,
+      currency: quotations.currency,
       validUntil: quotations.validUntil,
       createdAt: quotations.createdAt,
       reference: quoteRequests.reference,

@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const ids = (url.searchParams.get("ids") ?? "").split(",").filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 50);
   try {
     const items = ids.length ? await getPublishedMedicinesByIds(ids) : q && q.length >= 2 ? (await listPublishedMedicines({ search: q, pageSize: 10 })).items : [];
-    const body = items.map((item) => ({ id: item.id, slug: item.slug, productName: item.productName, strength: item.strength, packSize: item.packSize, dosageForm: item.dosageForm, manufacturer: item.manufacturer, unitPrice: item.unitPrice, prescriptionRequired: item.prescriptionRequired }));
+    const body = items.map((item) => ({ id: item.id, slug: item.slug, productName: item.productName, strength: item.strength, packSize: item.packSize, dosageForm: item.dosageForm, manufacturer: item.manufacturer, unitPrice: item.unitPrice, currency: item.currency, prescriptionRequired: item.prescriptionRequired }));
     return NextResponse.json({ items: body }, { headers: { "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } });
   } catch (error) {
     logger.error("catalogue.lookup_failed", { error });

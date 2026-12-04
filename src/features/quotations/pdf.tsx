@@ -6,10 +6,17 @@ import { formatDate } from "@/lib/format";
 import { calculateQuoteTotals, parseMoneyToPaise, parseRateToBasisPoints, paiseToDecimal } from "@/lib/money";
 import type { QuotationDetail } from "@/features/quotations/queries";
 
-// Built-in Helvetica has no ₹ glyph, so amounts are printed as "INR 1,234.50".
-const inr = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const amount = (paise: bigint) => `INR ${inr.format(Number(paiseToDecimal(paise)))}`;
-const amountOf = (decimal: string) => amount(parseMoneyToPaise(decimal) ?? 0n);
+// Amounts are printed with the ISO code ("USD 1,234.50"): built-in Helvetica has no ₹ glyph,
+// and older quotations may still be in INR.
+const grouping = {
+  USD: new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  INR: new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+};
+function amountFormatter(currency: string) {
+  const format = currency === "INR" ? grouping.INR : grouping.USD;
+  const amount = (paise: bigint) => `${currency} ${format.format(Number(paiseToDecimal(paise)))}`;
+  return { amount, amountOf: (decimal: string) => amount(parseMoneyToPaise(decimal) ?? 0n) };
+}
 
 const styles = StyleSheet.create({
   page: { padding: 36, fontSize: 9.5, fontFamily: "Helvetica", color: "#0f172a" },
@@ -35,6 +42,7 @@ const styles = StyleSheet.create({
 
 function QuotationPdf({ detail }: { detail: QuotationDetail }) {
   const { quotation, request, items, settings } = detail;
+  const { amount, amountOf } = amountFormatter(quotation.currency);
   const totals = calculateQuoteTotals(
     items.map((item) => ({ quantity: item.quantity, unitPricePaise: parseMoneyToPaise(item.unitPrice) ?? 0n, gstRateBasisPoints: parseRateToBasisPoints(item.gstRate) ?? 0 })),
     parseMoneyToPaise(quotation.discount) ?? 0n
@@ -85,7 +93,7 @@ function QuotationPdf({ detail }: { detail: QuotationDetail }) {
         {items.map((item, index) => (
           <View style={styles.tr} key={item.id} wrap={false}>
             <Text style={styles.cName}>{item.productNameSnapshot}{item.strengthSnapshot ? ` ${item.strengthSnapshot}` : ""}{item.packSizeSnapshot ? `\nPack: ${item.packSizeSnapshot}` : ""}{item.skuSnapshot ? `\nSKU ${item.skuSnapshot}` : ""}</Text>
-            <Text style={styles.cQty}>{inr.format(item.quantity).replace(".00", "")}</Text>
+            <Text style={styles.cQty}>{item.quantity.toLocaleString("en-US")}</Text>
             <Text style={styles.cNum}>{amountOf(item.unitPrice)}</Text>
             <Text style={styles.cGst}>{item.gstRate}%</Text>
             <Text style={styles.cNum}>{amount(totals.lines[index].lineSubtotalPaise)}</Text>

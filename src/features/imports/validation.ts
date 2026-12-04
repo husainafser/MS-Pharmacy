@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { z } from "zod";
+import { IMAGE_URL_MESSAGE, IMAGE_URL_PATTERN } from "@/features/catalogue/schema";
 import { parseMoneyToPaise, parseRateToBasisPoints } from "@/lib/money";
 
 export const MAX_IMPORT_ROWS = 1000;
@@ -20,6 +21,9 @@ const headerAliases: Record<string, keyof ImportRowRaw> = {
   packsize: "packSize",
   pack: "packSize",
   category: "category",
+  imageurl: "imageUrl",
+  image: "imageUrl",
+  unitpriceusd: "unitPrice",
   unitpriceinr: "unitPrice",
   unitprice: "unitPrice",
   price: "unitPrice",
@@ -41,6 +45,7 @@ export type ImportRowRaw = {
   manufacturer: string;
   packSize: string;
   category: string;
+  imageUrl: string;
   unitPrice: string;
   gstRate: string;
   prescriptionRequired: string;
@@ -49,7 +54,7 @@ export type ImportRowRaw = {
   composition: string;
 };
 
-const emptyRow = (): ImportRowRaw => ({ sku: "", productName: "", genericName: "", strength: "", dosageForm: "", manufacturer: "", packSize: "", category: "", unitPrice: "", gstRate: "", prescriptionRequired: "", publish: "", description: "", composition: "" });
+const emptyRow = (): ImportRowRaw => ({ sku: "", productName: "", genericName: "", strength: "", dosageForm: "", manufacturer: "", packSize: "", category: "", imageUrl: "", unitPrice: "", gstRate: "", prescriptionRequired: "", publish: "", description: "", composition: "" });
 
 export class ImportFileError extends Error {}
 
@@ -111,10 +116,11 @@ export const importRowSchema = z
     manufacturer: text(160),
     packSize: text(80),
     category: text(120),
+    imageUrl: text(500).refine((value) => value === null || IMAGE_URL_PATTERN.test(value), IMAGE_URL_MESSAGE),
     unitPrice: z.string().trim().transform((value, ctx) => {
       if (!value) return null;
       const paise = parseMoneyToPaise(value);
-      if (paise === null) ctx.addIssue({ code: "custom", message: "Price must be an amount like 125 or ₹125.50." });
+      if (paise === null) ctx.addIssue({ code: "custom", message: "Price must be an amount like 125 or $125.50." });
       return paise;
     }),
     gstRate: z.string().trim().transform((value, ctx) => {
@@ -130,7 +136,6 @@ export const importRowSchema = z
   })
   .superRefine((row, ctx) => {
     if (row.unitPrice !== null && row.gstRate === null) ctx.addIssue({ code: "custom", path: ["gstRate"], message: "GST rate is required when a price is given (use 0 if exempt)." });
-    if (row.publish === true && row.unitPrice === null) ctx.addIssue({ code: "custom", path: ["unitPrice"], message: "A price is required to publish." });
   });
 
 export type ImportRow = z.infer<typeof importRowSchema>;
@@ -152,4 +157,4 @@ export function validateImportRows(rows: ImportRowRaw[]) {
   });
 }
 
-export const IMPORT_TEMPLATE_CSV = "SKU,Product Name,Generic Name,Strength,Dosage Form,Manufacturer,Pack Size,Category,Unit Price INR,GST Rate,Prescription Required,Publish,Description,Composition\nEXAMPLE-001,Example Product 10 mg,Example generic,10 mg,Tablet,Example Manufacturer,10 x 10,Example category,125.50,12,yes,no,,\n";
+export const IMPORT_TEMPLATE_CSV = "SKU,Product Name,Generic Name,Strength,Dosage Form,Manufacturer,Pack Size,Category,Image URL,Unit Price USD,GST Rate,Prescription Required,Publish,Description,Composition\nEXAMPLE-001,Example Product 10 mg,Example generic,10 mg,Tablet,Example Manufacturer,10 x 10,Example category,/products/tablet.svg,12.50,0,yes,no,,\n";

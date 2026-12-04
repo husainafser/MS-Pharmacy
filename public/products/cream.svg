@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Cream or ointment tube">
+<title>Cream or ointment tube</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0fdfa"/><stop offset="1" stop-color="#d5f5ef"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2f3f1"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe9e5"/></linearGradient>
+<linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+<linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#0f766e" flood-opacity=".18"/></filter>
+</defs>
+<rect width="480" height="360" fill="url(#bg)"/>
+<circle cx="400" cy="60" r="90" fill="#ffffff" opacity=".45"/>
+<circle cx="70" cy="320" r="70" fill="#ffffff" opacity=".35"/>
+<g filter="url(#sh)" transform="rotate(-18 240 185)"><path d="M120 140 h220 l20 20 v50 l-20 20 h-220 z" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/><path d="M112 136 h14 v98 h-14 z" fill="#cbd5e1"/><line x1="114" y1="142" x2="124" y2="142" stroke="#94a3b8"/><line x1="114" y1="152" x2="124" y2="152" stroke="#94a3b8"/><line x1="114" y1="162" x2="124" y2="162" stroke="#94a3b8"/><line x1="114" y1="172" x2="124" y2="172" stroke="#94a3b8"/><line x1="114" y1="182" x2="124" y2="182" stroke="#94a3b8"/><line x1="114" y1="192" x2="124" y2="192" stroke="#94a3b8"/><line x1="114" y1="202" x2="124" y2="202" stroke="#94a3b8"/><line x1="114" y1="212" x2="124" y2="212" stroke="#94a3b8"/><line x1="114" y1="222" x2="124" y2="222" stroke="#94a3b8"/><rect x="150" y="160" width="140" height="50" rx="8" fill="url(#teal)"/><rect x="164" y="172" width="80" height="8" rx="4" fill="#ffffff"/><rect x="164" y="188" width="54" height="6" rx="3" fill="#ccfbf1"/><rect x="360" y="165" width="26" height="40" fill="#e2e8f0" stroke="#94a3b8"/><rect x="386" y="155" width="44" height="60" rx="8" fill="#0f766e"/><line x1="392" y1="160" x2="392" y2="210" stroke="#14b8a6" stroke-width="2"/><line x1="400" y1="160" x2="400" y2="210" stroke="#14b8a6" stroke-width="2"/><line x1="408" y1="160" x2="408" y2="210" stroke="#14b8a6" stroke-width="2"/><line x1="416" y1="160" x2="416" y2="210" stroke="#14b8a6" stroke-width="2"/><line x1="424" y1="160" x2="424" y2="210" stroke="#14b8a6" stroke-width="2"/></g>
+<path d="M150 290 q20 -26 50 -6 q24 16 54 -2" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" filter="url(#sh)"/>
+</svg>

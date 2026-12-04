@@ -17,11 +17,13 @@ export type CatalogueMedicine = {
   dosageForm: string | null;
   manufacturer: string | null;
   packSize: string | null;
+  imageUrl: string | null;
   prescriptionRequired: boolean;
   category: string | null;
   categorySlug: string | null;
   unitPrice: string | null;
   gstRate: string | null;
+  currency: string | null;
 };
 
 export type CatalogueCategory = { id: string; name: string; slug: string; medicineCount: number };
@@ -36,11 +38,13 @@ const publicColumns = {
   dosageForm: medicines.dosageForm,
   manufacturer: medicines.manufacturer,
   packSize: medicines.packSize,
+  imageUrl: medicines.imageUrl,
   prescriptionRequired: medicines.prescriptionRequired,
   category: categories.name,
   categorySlug: categories.slug,
   unitPrice: medicinePrices.unitPrice,
-  gstRate: medicinePrices.gstRate
+  gstRate: medicinePrices.gstRate,
+  currency: medicinePrices.currency
 };
 
 function publishedFilter(search?: string, categorySlug?: string, rxOnly?: boolean): SQL {

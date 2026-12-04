@@ -66,9 +66,17 @@ describe("medicine form schema", () => {
     const result = medicineFormSchema.parse(base);
     expect(result.sku).toBe("EX-001");
   });
-  it("requires a price to publish", () => {
-    expect(medicineFormSchema.safeParse({ ...base, status: "published" }).success).toBe(false);
+  it("allows publishing without a price (shown as price on request)", () => {
+    expect(medicineFormSchema.safeParse({ ...base, status: "published" }).success).toBe(true);
     expect(medicineFormSchema.safeParse({ ...base, status: "published", unitPrice: "10", gstRate: "12" }).success).toBe(true);
+  });
+  it("accepts site paths and https image links only", () => {
+    expect(medicineFormSchema.parse({ ...base, imageUrl: "/products/tablet.svg" }).imageUrl).toBe("/products/tablet.svg");
+    expect(medicineFormSchema.parse({ ...base, imageUrl: "https://cdn.example.com/a.png" }).imageUrl).toBe("https://cdn.example.com/a.png");
+    expect(medicineFormSchema.parse({ ...base, imageUrl: "" }).imageUrl).toBeNull();
+    for (const bad of ["http://example.com/a.png", "javascript:alert(1)", "//evil.example/a.png", "products/a.png"]) {
+      expect(medicineFormSchema.safeParse({ ...base, imageUrl: bad }).success).toBe(false);
+    }
   });
   it("requires GST with a price and validates amounts", () => {
     expect(medicineFormSchema.safeParse({ ...base, unitPrice: "10" }).success).toBe(false);
@@ -136,12 +144,12 @@ describe("catalogue import", () => {
     expect(validateImportRows(rows)[0].errors).toEqual([]);
   });
 
-  it("reports duplicate SKUs, missing GST and publishing without a price", () => {
+  it("reports duplicate SKUs and missing GST, and allows publishing without a price", () => {
     const rows = parseCatalogueFile("a.csv", csv("SKU,Product Name,Unit Price INR,GST Rate,Publish\nC-1,Gamma,10,,no\nC-1,Gamma 2,,,yes\n"));
     const [first, second] = validateImportRows(rows);
     expect(first.errors.map((e) => e.field)).toContain("gstRate");
     expect(second.errors.map((e) => e.message).join(" ")).toMatch(/Duplicate SKU/);
-    expect(second.errors.map((e) => e.field)).toContain("unitPrice");
+    expect(second.errors.map((e) => e.field)).not.toContain("unitPrice");
   });
 
   it("parses XLSX files", () => {

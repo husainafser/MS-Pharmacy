@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FormError, idle, SubmitButton, useActionToast } from "@/components/forms/form-kit";
 import { saveQuotationDraft } from "@/features/quotations/actions";
-import { calculateQuoteTotals, formatInr, parseMoneyToPaise, parseRateToBasisPoints } from "@/lib/money";
+import { calculateQuoteTotals, formatMoney, parseMoneyToPaise, parseRateToBasisPoints } from "@/lib/money";
 
 type Line = { id: string; name: string; detail: string; quantity: number; unitPrice: string; gstRate: string };
 
-export function QuotationEditor({ quotationId, lines: initialLines, discount: initialDiscount, validUntil, terms }: { quotationId: string; lines: Line[]; discount: string; validUntil: string; terms: string }) {
+export function QuotationEditor({ quotationId, currency, lines: initialLines, discount: initialDiscount, validUntil, terms }: { quotationId: string; currency: string; lines: Line[]; discount: string; validUntil: string; terms: string }) {
+  const symbol = currency === "INR" ? "₹" : "$";
   const [state, action] = useActionState(saveQuotationDraft, idle);
   useActionToast(state);
   const [lines, setLines] = useState(initialLines.map((line) => ({ ...line, quantity: String(line.quantity) })));
@@ -49,14 +50,14 @@ export function QuotationEditor({ quotationId, lines: initialLines, discount: in
                   <input type="hidden" name={`lines.${index}.id`} value={line.id} />
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
                     <p className="font-medium">{line.name}</p>
-                    <p className="text-sm tabular-nums text-muted-foreground">{preview ? formatInr(preview.lines[index].lineSubtotalPaise) : "—"}</p>
+                    <p className="text-sm tabular-nums text-muted-foreground">{preview ? formatMoney(preview.lines[index].lineSubtotalPaise, currency) : "—"}</p>
                   </div>
                   {line.detail ? <p className="text-xs text-muted-foreground">{line.detail}</p> : null}
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     <label className="grid gap-1 text-xs font-medium">Quantity
                       <Input name={`lines.${index}.quantity`} inputMode="numeric" value={line.quantity} onChange={(e) => update(index, "quantity", e.target.value)} className="tabular-nums" />
                     </label>
-                    <label className="grid gap-1 text-xs font-medium">Unit price (₹)
+                    <label className="grid gap-1 text-xs font-medium">Unit price ({symbol})
                       <Input name={`lines.${index}.unitPrice`} inputMode="decimal" value={line.unitPrice} onChange={(e) => update(index, "unitPrice", e.target.value)} aria-invalid={zero || undefined} className="tabular-nums" />
                     </label>
                     <label className="grid gap-1 text-xs font-medium">GST %
@@ -71,7 +72,7 @@ export function QuotationEditor({ quotationId, lines: initialLines, discount: in
           {errors.lines ? <p className="text-sm text-destructive" role="alert">Check the quantities, prices and GST rates above.</p> : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Discount (₹, before GST)" name="discount" error={errors.discount}>
+            <Field label={`Discount (${symbol}, before GST)`} name="discount" error={errors.discount}>
               {(p) => <Input {...p} inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0.00" />}
             </Field>
             <Field label="Valid until" name="validUntil" required error={errors.validUntil}>
@@ -84,10 +85,10 @@ export function QuotationEditor({ quotationId, lines: initialLines, discount: in
 
           {preview ? (
             <dl className="grid gap-1 rounded-lg bg-muted/50 p-4 text-sm">
-              <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{formatInr(preview.subtotalPaise)}</dd></div>
-              {preview.discountPaise > 0n ? <div className="flex justify-between"><dt>Discount</dt><dd className="tabular-nums">−{formatInr(preview.discountPaise)}</dd></div> : null}
-              <div className="flex justify-between"><dt>GST</dt><dd className="tabular-nums">{formatInr(preview.taxPaise)}</dd></div>
-              <div className="flex justify-between border-t pt-2 font-semibold"><dt>Total</dt><dd className="tabular-nums">{formatInr(preview.grandTotalPaise)}</dd></div>
+              <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{formatMoney(preview.subtotalPaise, currency)}</dd></div>
+              {preview.discountPaise > 0n ? <div className="flex justify-between"><dt>Discount</dt><dd className="tabular-nums">−{formatMoney(preview.discountPaise, currency)}</dd></div> : null}
+              <div className="flex justify-between"><dt>GST</dt><dd className="tabular-nums">{formatMoney(preview.taxPaise, currency)}</dd></div>
+              <div className="flex justify-between border-t pt-2 font-semibold"><dt>Total</dt><dd className="tabular-nums">{formatMoney(preview.grandTotalPaise, currency)}</dd></div>
             </dl>
           ) : <p className="text-sm text-warning">Fix the highlighted values to see totals.</p>}
 

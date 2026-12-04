@@ -63,16 +63,16 @@ test("admin turns a request into a quotation and sends it", async ({ browser }) 
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.goto(quotationUrl);
 
-  // Edit the draft: price 100, qty 3, GST 12%, discount 50 → 300 − 50 = 250 + 30 GST = ₹280.00
-  const line = page.locator("li").filter({ has: page.getByLabel("Unit price (₹)") }).first();
+  // Edit the draft: price 100, qty 3, GST 12%, discount 50 → 300 − 50 = 250 + 30 GST = $280.00
+  const line = page.locator("li").filter({ has: page.getByLabel("Unit price ($)") }).first();
   await line.getByLabel("Quantity").fill("3");
-  await line.getByLabel("Unit price (₹)").fill("100");
+  await line.getByLabel("Unit price ($)").fill("100");
   await line.getByLabel("GST %").fill("12");
   await page.getByLabel(/^Discount/).fill("50");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved and totals recalculated.")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("₹280.00").first()).toBeVisible();
+  await expect(page.getByText("$280.00").first()).toBeVisible();
 
   const pdf = await page.request.get(quotationUrl.replace("/admin/quotations/", "/api/documents/quotes/"));
   expect(pdf.status()).toBe(200);
@@ -140,11 +140,11 @@ test("admin adds a medicine with a price and publishes it", async ({ page }) => 
   await page.getByLabel(/^Product name/).fill(`E2E Product ${sku}`);
   await page.getByLabel(/^SKU/).fill(sku);
   await page.getByLabel(/^Status/).selectOption("published");
+  await page.getByLabel(/^Unit price/).fill("49.99");
   await page.getByRole("button", { name: "Create medicine" }).click();
-  await expect(page.getByText("A price is required before publishing.").first()).toBeVisible();
+  await expect(page.getByText("Enter the GST rate for this price (0 if exempt).").first()).toBeVisible();
   await expect(page.getByLabel(/^SKU/)).toHaveValue(sku);
 
-  await page.getByLabel(/^Unit price/).fill("49.99");
   await page.getByLabel(/^GST rate/).fill("5");
   await page.getByRole("button", { name: "Create medicine" }).click();
   await expect(page).toHaveURL(/\/admin\/catalogue\/[0-9a-f-]{36}\?created=1$/);
@@ -153,8 +153,8 @@ test("admin adds a medicine with a price and publishes it", async ({ page }) => 
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Medicine saved.")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("₹49.99")).toBeVisible();
-  await expect(page.getByText("₹55.00").first()).toBeVisible();
+  await expect(page.getByText("$49.99")).toBeVisible();
+  await expect(page.getByText("$55.00").first()).toBeVisible();
 
   await page.goto(`/catalogue?q=${sku}`);
   await expect(page.getByRole("link", { name: `E2E Product ${sku}` })).toBeVisible();

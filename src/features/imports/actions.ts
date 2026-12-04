@@ -100,6 +100,7 @@ export async function commitCatalogueImport(_prev: ActionState, formData: FormDa
           dosageForm: row.dosageForm,
           manufacturer: row.manufacturer,
           packSize: row.packSize,
+          ...(row.imageUrl ? { imageUrl: row.imageUrl } : {}),
           description: row.description,
           composition: row.composition,
           ...(row.prescriptionRequired !== null ? { prescriptionRequired: row.prescriptionRequired } : {}),
@@ -129,8 +130,6 @@ export async function commitCatalogueImport(_prev: ActionState, formData: FormDa
             await recordAudit(tx, { actorId: actor.id, action: "medicine.price_changed", entityType: "medicine", entityId: medicineId, ipHash, metadata: { sku: row.sku, via: "import", batchId, from: price ? { unitPrice: price.unitPrice, gstRate: price.gstRate } : null, to } });
             priceChanges++;
           }
-        } else if (row.publish === true || (current?.status === "published" && !priceByMedicine.has(medicineId))) {
-          throw new UserFacingError(`SKU ${row.sku} would be published without a price.`);
         }
       }
       await tx.update(importBatches).set({ status: "committed", committedById: actor.id, committedAt: new Date() }).where(eq(importBatches.id, batchId));

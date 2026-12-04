@@ -58,7 +58,7 @@ export async function createQuotationFromRequest(_prev: ActionState, formData: F
         .orderBy(asc(quoteRequestItems.createdAt));
       if (!items.length) throw new UserFacingError("This request has no items.");
 
-      // Lines without a catalogue price start at ₹0 and must be priced before sending.
+      // Lines without a catalogue price start at zero and must be priced before sending.
       const lines = items.map((item) => ({ ...item, unitPricePaise: money(item.unitPrice ?? "0"), gstBp: rate(item.gstRate ?? "0") }));
       const totals = calculateQuoteTotals(lines.map((line) => ({ quantity: line.quantity, unitPricePaise: line.unitPricePaise, gstRateBasisPoints: line.gstBp })));
       const [quotation] = await tx.insert(quotations).values({
@@ -166,7 +166,7 @@ export async function transitionQuotation(_prev: ActionState, formData: FormData
       if (!canTransitionQuotation(from, nextStatus)) throw new UserFacingError(`A ${from} quotation cannot be marked ${nextStatus}.`);
       if (nextStatus === "sent") {
         const items = await tx.select({ unitPrice: quotationItems.unitPrice }).from(quotationItems).where(eq(quotationItems.quotationId, quotationId));
-        if (items.some((item) => money(item.unitPrice) === 0n)) throw new UserFacingError("Every line needs a unit price above ₹0 before sending.");
+        if (items.some((item) => money(item.unitPrice) === 0n)) throw new UserFacingError("Every line needs a unit price above zero before sending.");
         if (quotation.validUntil < todayIso()) throw new UserFacingError("The validity date has passed. Update it in the draft first.");
         const settings = await tx.select({ legalName: businessSettings.legalName }).from(businessSettings).limit(1);
         if (!settings[0] || settings[0].legalName.startsWith("TODO")) throw new UserFacingError("Complete your legal business details in Admin → Settings before sending quotations.");

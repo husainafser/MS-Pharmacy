@@ -13,7 +13,7 @@ import { nextQuotationStatuses, transitionLabels } from "@/features/quotations/s
 import { requirePermission } from "@/lib/authorization";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatDateTime, todayIso } from "@/lib/format";
-import { calculateQuoteTotals, formatInr, parseMoneyToPaise, parseRateToBasisPoints } from "@/lib/money";
+import { calculateQuoteTotals, formatMoney, parseMoneyToPaise, parseRateToBasisPoints } from "@/lib/money";
 import { can } from "@/lib/permissions";
 
 export const metadata = { title: "Quotation" };
@@ -69,6 +69,7 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
           {isDraft && canManage ? (
             <QuotationEditor
               quotationId={quotation.id}
+              currency={quotation.currency}
               discount={quotation.discount}
               validUntil={quotation.validUntil}
               terms={quotation.termsSnapshot}
@@ -94,17 +95,17 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
                         <TableRow key={item.id}>
                           <TableCell><p className="font-medium">{item.productNameSnapshot}</p><p className="text-xs text-muted-foreground">{[item.skuSnapshot, item.strengthSnapshot, item.packSizeSnapshot].filter(Boolean).join(" · ")}</p></TableCell>
                           <TableCell className="text-right tabular-nums">{item.quantity.toLocaleString("en-IN")}</TableCell>
-                          <TableCell className="text-right tabular-nums">{formatInr(item.unitPrice)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatMoney(item.unitPrice, quotation.currency)}</TableCell>
                           <TableCell className="text-right tabular-nums">{item.gstRate}%</TableCell>
-                          <TableCell className="text-right tabular-nums">{formatInr(totals.lines[index].lineSubtotalPaise)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatMoney(totals.lines[index].lineSubtotalPaise, quotation.currency)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                     <TableFooter>
-                      <TableRow><TableCell colSpan={4} className="text-right">Subtotal</TableCell><TableCell className="text-right tabular-nums">{formatInr(totals.subtotalPaise)}</TableCell></TableRow>
-                      {totals.discountPaise > 0n ? <TableRow><TableCell colSpan={4} className="text-right">Discount</TableCell><TableCell className="text-right tabular-nums">−{formatInr(totals.discountPaise)}</TableCell></TableRow> : null}
-                      <TableRow><TableCell colSpan={4} className="text-right">GST</TableCell><TableCell className="text-right tabular-nums">{formatInr(totals.taxPaise)}</TableCell></TableRow>
-                      <TableRow><TableCell colSpan={4} className="text-right font-semibold">Total</TableCell><TableCell className="text-right font-semibold tabular-nums">{formatInr(totals.grandTotalPaise)}</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-right">Subtotal</TableCell><TableCell className="text-right tabular-nums">{formatMoney(totals.subtotalPaise, quotation.currency)}</TableCell></TableRow>
+                      {totals.discountPaise > 0n ? <TableRow><TableCell colSpan={4} className="text-right">Discount</TableCell><TableCell className="text-right tabular-nums">−{formatMoney(totals.discountPaise, quotation.currency)}</TableCell></TableRow> : null}
+                      <TableRow><TableCell colSpan={4} className="text-right">GST</TableCell><TableCell className="text-right tabular-nums">{formatMoney(totals.taxPaise, quotation.currency)}</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="text-right font-semibold">Total</TableCell><TableCell className="text-right font-semibold tabular-nums">{formatMoney(totals.grandTotalPaise, quotation.currency)}</TableCell></TableRow>
                     </TableFooter>
                   </Table>
                 </TableCard>
@@ -133,7 +134,7 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
             <CardHeader><CardTitle className="text-base">Summary</CardTitle></CardHeader>
             <CardContent>
               <dl className="grid gap-2 text-sm">
-                <div className="flex justify-between"><dt className="text-muted-foreground">Total</dt><dd className="font-semibold tabular-nums">{formatInr(quotation.grandTotal)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted-foreground">Total</dt><dd className="font-semibold tabular-nums">{formatMoney(quotation.grandTotal, quotation.currency)}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted-foreground">Valid until</dt><dd>{formatDate(quotation.validUntil)}</dd></div>
                 {quotation.sentAt ? <div className="flex justify-between"><dt className="text-muted-foreground">Sent</dt><dd>{formatDateTime(quotation.sentAt)}</dd></div> : null}
                 {quotation.decidedAt ? <div className="flex justify-between"><dt className="text-muted-foreground">Closed</dt><dd>{formatDateTime(quotation.decidedAt)}</dd></div> : null}

@@ -23,7 +23,7 @@ function revalidateCatalogue(slug?: string) {
   revalidatePath("/sitemap.xml");
 }
 
-const trackedFields = ["productName", "sku", "slug", "genericName", "strength", "dosageForm", "manufacturer", "packSize", "composition", "description", "categoryId", "prescriptionRequired", "status"] as const;
+const trackedFields = ["productName", "sku", "slug", "genericName", "strength", "dosageForm", "manufacturer", "packSize", "imageUrl", "composition", "description", "categoryId", "prescriptionRequired", "status"] as const;
 
 export async function saveMedicine(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const values = formValues(formData);
@@ -78,8 +78,6 @@ export async function saveMedicine(_prev: ActionState, formData: FormData): Prom
           await tx.insert(medicinePrices).values({ medicineId, unitPrice: newPrice, gstRate: newRate, createdById: actor.id });
           await recordAudit(tx, { actorId: actor.id, action: "medicine.price_changed", entityType: "medicine", entityId: medicineId, ipHash, metadata: { sku: input.sku, from: current ? { unitPrice: current.unitPrice, gstRate: current.gstRate } : null, to: { unitPrice: newPrice, gstRate: newRate } } });
         }
-      } else if (input.status === "published") {
-        throw new UserFacingError("A price is required before publishing.");
       }
       return medicineId;
     });

@@ -11,7 +11,7 @@ import { getQuoteRequest } from "@/features/quote-requests/queries";
 import { requirePermission } from "@/lib/authorization";
 import { countryName } from "@/lib/countries";
 import { formatDateTime } from "@/lib/format";
-import { formatInr, parseMoneyToPaise } from "@/lib/money";
+import { formatMoney, parseMoneyToPaise } from "@/lib/money";
 import { can } from "@/lib/permissions";
 
 export const metadata = { title: "Quote request" };
@@ -89,8 +89,8 @@ export default async function QuoteRequestPage({ params }: { params: Promise<{ i
                           <p className="text-xs text-muted-foreground">{[item.sku, item.strength, item.packSize].filter(Boolean).join(" · ")}{item.medicineStatus && item.medicineStatus !== "published" ? ` · now ${item.medicineStatus}` : ""}</p>
                         </TableCell>
                         <TableCell className="text-right tabular-nums">{item.quantity.toLocaleString("en-IN")}</TableCell>
-                        <TableCell className="text-right tabular-nums">{item.unitPrice ? formatInr(item.unitPrice) : <span className="text-warning">No price</span>}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums sm:table-cell">{item.unitPrice ? formatInr((parseMoneyToPaise(item.unitPrice) ?? 0n) * BigInt(item.quantity)) : "—"}</TableCell>
+                        <TableCell className="text-right tabular-nums">{item.unitPrice ? formatMoney(item.unitPrice, item.currency) : <span className="text-warning">No price</span>}</TableCell>
+                        <TableCell className="hidden text-right tabular-nums sm:table-cell">{item.unitPrice ? formatMoney((parseMoneyToPaise(item.unitPrice) ?? 0n) * BigInt(item.quantity), item.currency) : "—"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -113,7 +113,7 @@ export default async function QuoteRequestPage({ params }: { params: Promise<{ i
                   {data.quotations.map((quotation) => (
                     <li key={quotation.id} className="flex items-center justify-between py-2 text-sm">
                       <Link href={`/admin/quotations/${quotation.id}`} className="font-mono font-medium text-primary hover:underline">{quotation.quoteNumber}</Link>
-                      <span className="flex items-center gap-3"><span className="tabular-nums">{formatInr(quotation.grandTotal)}</span><StatusBadge status={quotation.status} /></span>
+                      <span className="flex items-center gap-3"><span className="tabular-nums">{formatMoney(quotation.grandTotal, quotation.currency)}</span><StatusBadge status={quotation.status} /></span>
                     </li>
                   ))}
                 </ul>

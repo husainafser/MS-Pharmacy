@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pill, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProductImage } from "@/components/site/product-image";
 import { AddToQuoteButton, CartFloatingBar } from "@/components/site/quote-cart";
 import { getPublishedMedicineBySlug } from "@/features/catalogue/queries";
-import { formatInr } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 
 export const revalidate = 300;
 
@@ -45,6 +46,7 @@ export default async function MedicinePage({ params }: Props) {
       </Link>
       <div className="mt-6 grid gap-8 md:grid-cols-[1fr_320px]">
         <div>
+          <ProductImage src={medicine.imageUrl} alt={`${medicine.productName}${medicine.dosageForm ? ` (${medicine.dosageForm.toLowerCase()})` : ""}`} priority sizes="(min-width: 768px) 600px, 100vw" className="mb-6 rounded-xl border" />
           <div className="flex flex-wrap items-center gap-2">
             {medicine.category ? <Badge variant="secondary">{medicine.category}</Badge> : null}
             {medicine.prescriptionRequired ? <Badge variant="outline" className="border-red-200 bg-red-50 text-red-800">Prescription only (Rx)</Badge> : null}
@@ -76,10 +78,13 @@ export default async function MedicinePage({ params }: Props) {
         </div>
 
         <aside className="h-fit rounded-xl border bg-card p-6 shadow-xs md:sticky md:top-24" aria-label="Request a quote">
-          <span className="grid size-12 place-items-center rounded-lg bg-secondary text-primary" aria-hidden="true"><Pill className="size-6" /></span>
-          <p className="mt-4 text-sm text-muted-foreground">Indicative price per pack</p>
-          <p className="mt-1 text-3xl font-semibold">{medicine.unitPrice ? formatInr(medicine.unitPrice) : "On request"}</p>
-          {medicine.unitPrice ? <p className="mt-1 text-xs text-muted-foreground">Plus GST at {medicine.gstRate}% where applicable. Final price is confirmed in your quotation.</p> : null}
+          <p className="text-sm text-muted-foreground">Indicative price per pack</p>
+          <p className="mt-1 text-3xl font-semibold">{medicine.unitPrice ? formatMoney(medicine.unitPrice, medicine.currency) : "Price on request"}</p>
+          {medicine.unitPrice ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {Number(medicine.gstRate) > 0 ? `Plus GST at ${medicine.gstRate}% where applicable. ` : ""}Final price is confirmed in your quotation.
+            </p>
+          ) : <p className="mt-1 text-xs text-muted-foreground">Add it to your quote request and we will send you a price.</p>}
           <div className="mt-5 grid gap-2">
             <AddToQuoteButton medicineId={medicine.id} productName={medicine.productName} size="lg" className="sm:w-full" />
             <Button asChild variant="outline" size="lg"><Link href="/request-quote">Go to quote request</Link></Button>

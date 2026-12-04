@@ -18,6 +18,7 @@ export type MedicineFormDefaults = {
   dosageForm?: string | null;
   manufacturer?: string | null;
   packSize?: string | null;
+  imageUrl?: string | null;
   composition?: string | null;
   description?: string | null;
   categoryId?: string | null;
@@ -58,6 +59,7 @@ export function MedicineForm({ defaults, categories }: { defaults: MedicineFormD
               </select>
             )}
           </Field>
+          <Field label="Image" name="imageUrl" error={e.imageUrl} className="sm:col-span-2" hint="A site path such as /products/tablet.svg, or an https:// link to an image you have the rights to use. Built-in pictures: tablet, capsule, injection, cream, eye-drops, inhaler, solution, spray, soap, device, veterinary, oral-jelly.">{(p) => <Input {...p} defaultValue={v("imageUrl")} maxLength={500} placeholder="/products/tablet.svg" className="font-mono" />}</Field>
           <Field label="Composition" name="composition" error={e.composition} className="sm:col-span-2" hint="As printed on the label. Use only verified information.">{(p) => <Textarea {...p} defaultValue={v("composition")} rows={2} maxLength={2000} />}</Field>
           <Field label="Description" name="description" error={e.description} className="sm:col-span-2" hint="Shown publicly. Commercial information only — no medical claims or dosing advice.">{(p) => <Textarea {...p} defaultValue={v("description")} rows={4} maxLength={5000} />}</Field>
           <div className="flex items-start gap-3 sm:col-span-2">
@@ -76,7 +78,7 @@ export function MedicineForm({ defaults, categories }: { defaults: MedicineFormD
           <CardDescription>Changing the price keeps the old one in the price history and records the change in the audit log.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
-          <Field label="Unit price (₹ per pack, before GST)" name="unitPrice" error={e.unitPrice}>{(p) => <Input {...p} inputMode="decimal" defaultValue={v("unitPrice")} placeholder="125.50" />}</Field>
+          <Field label="Unit price (US$ per pack, before GST)" name="unitPrice" error={e.unitPrice}>{(p) => <Input {...p} inputMode="decimal" defaultValue={v("unitPrice")} placeholder="125.50" />}</Field>
           <Field label="GST rate (%)" name="gstRate" error={e.gstRate}>{(p) => <Input {...p} inputMode="decimal" defaultValue={v("gstRate")} placeholder="12" />}</Field>
           <Field label="Status" name="status" required error={e.status}>
             {(p) => (

@@ -10,13 +10,20 @@ export const MAX_QUANTITY = 1_000_000;
 const MONEY_PATTERN = /^\d{1,12}(?:\.\d{1,2})?$/;
 const RATE_PATTERN = /^\d{1,3}(?:\.\d{1,2})?$/;
 
-/** Parse "₹1,234.5", "1234.50" or "125" to integer paise. Returns null when invalid or negative. */
+/** Site currency for new prices and quotations. Older rows may still be INR and carry their own currency. */
+export const CURRENCY = "USD";
+export type Currency = "USD" | "INR";
+
+/**
+ * Parse "$1,234.5", "1234.50" or "125" to integer minor units (cents/paise —
+ * named "paise" throughout for historical reasons). Returns null when invalid or negative.
+ */
 export function parseMoneyToPaise(input: string | number | null | undefined): bigint | null {
   if (input === null || input === undefined) return null;
-  const cleaned = String(input).replace(/^\s*(?:₹|INR|Rs\.?)\s*/i, "").replaceAll(",", "").trim();
+  const cleaned = String(input).replace(/^\s*(?:US\$|\$|USD|₹|INR|Rs\.?)\s*/i, "").replaceAll(",", "").trim();
   if (!MONEY_PATTERN.test(cleaned)) return null;
-  const [rupees, fraction = ""] = cleaned.split(".");
-  return BigInt(rupees) * 100n + BigInt(fraction.padEnd(2, "0"));
+  const [whole, fraction = ""] = cleaned.split(".");
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
 }
 
 /** Parse a GST percentage such as "12", "12.5" or "18.00" to basis points (12% → 1200). */
@@ -40,13 +47,16 @@ export function basisPointsToRate(bp: number): string {
   return `${Math.floor(bp / 100)}.${String(bp % 100).padStart(2, "0")}`;
 }
 
-const inrFormatter = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatters: Record<Currency, Intl.NumberFormat> = {
+  USD: new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  INR: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 })
+};
 
-/** Display a stored decimal string (or paise) as Indian Rupees. Display only — never use the result in maths. */
-export function formatInr(value: string | bigint | number): string {
+/** Display a stored decimal string (or minor units) as money. Display only — never use the result in maths. */
+export function formatMoney(value: string | bigint | number, currency: string | null | undefined = CURRENCY): string {
   const paise = typeof value === "bigint" ? value : typeof value === "string" ? parseMoneyToPaise(value) ?? 0n : BigInt(Math.round(value * 100));
   const decimal = paiseToDecimal(paise);
-  return inrFormatter.format(Number(decimal));
+  return (formatters[currency as Currency] ?? formatters.USD).format(Number(decimal));
 }
 
 export type QuoteLineInput = {

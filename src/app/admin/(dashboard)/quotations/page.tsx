@@ -5,7 +5,7 @@ import { listQuotations } from "@/features/quotations/queries";
 import { quotationStatuses, type QuotationStatus } from "@/features/quotations/status";
 import { requirePermission } from "@/lib/authorization";
 import { formatDate, humanize, todayIso } from "@/lib/format";
-import { formatInr } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { firstParam, pageParam, type SearchParams } from "@/lib/pagination";
 
 export const metadata = { title: "Quotations" };
@@ -44,7 +44,7 @@ export default async function QuotationsPage({ searchParams }: { searchParams: P
                       <p className="font-mono text-xs text-muted-foreground">{quotation.reference}</p>
                     </TableCell>
                     <TableCell>{quotation.companyName ?? quotation.fullName}</TableCell>
-                    <TableCell className="text-right font-medium tabular-nums">{formatInr(quotation.grandTotal)}</TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">{formatMoney(quotation.grandTotal, quotation.currency)}</TableCell>
                     <TableCell className="hidden md:table-cell">
                       <span className={quotation.status === "sent" && quotation.validUntil < today ? "font-medium text-warning" : undefined}>{formatDate(quotation.validUntil)}</span>
                     </TableCell>

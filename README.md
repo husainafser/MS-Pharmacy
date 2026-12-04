@@ -13,7 +13,7 @@ PostgreSQL + Drizzle ORM · Auth.js v5 (staff only) · Zod · Vitest · Playwrig
 
 **Public site** (no login)
 - Catalogue with search (name, generic, strength, manufacturer, SKU), category and Rx filters, pagination.
-- Product pages with indicative INR price and GST.
+- Product pages with indicative USD price (and GST where applicable).
 - Quote basket → request form (name, company, email, phone, country, city, address, tax ID, notes).
   Each request gets a reference like `QR-20261128-1A2B3C4D`.
 - New requests notify the team by **email** (Resend) and **WhatsApp** (CallMeBot).
@@ -129,6 +129,11 @@ against a throwaway Postgres on every push and pull request.
 
 **Preview deployments:** if previews share the production database they will write to it.
 Use Neon's *branching* integration (one database branch per preview) or a separate database for previews.
+
+**Loading the product list:** `npm run products:import -- --dry-run` shows what would be added from
+`Product List.xlsx` (Sr no, Product Name, Pack size, Prices $); `npm run products:import` adds it.
+Prices are US dollars. Categories, dosage forms and pictures (`public/products/*.svg`) are first
+guesses to review in Admin → Catalogue. Existing SKUs are never overwritten, so it is safe to re-run.
 
 **Future migrations:** after changing `src/db/schema.ts`, run `npm run db:generate`, review the SQL
 in `drizzle/`, commit it, and run `npm run db:migrate` against production **before** deploying code

@@ -55,12 +55,13 @@ export async function getQuoteRequest(id: string) {
       packSize: medicines.packSize,
       medicineStatus: medicines.status,
       unitPrice: medicinePrices.unitPrice,
-      gstRate: medicinePrices.gstRate
+      gstRate: medicinePrices.gstRate,
+      currency: medicinePrices.currency
     }).from(quoteRequestItems)
       .leftJoin(medicines, eq(quoteRequestItems.medicineId, medicines.id))
       .leftJoin(medicinePrices, and(eq(medicinePrices.medicineId, medicines.id), eq(medicinePrices.isCurrent, true)))
       .where(eq(quoteRequestItems.quoteRequestId, id)),
-    db.select({ id: quotations.id, quoteNumber: quotations.quoteNumber, status: quotations.status, grandTotal: quotations.grandTotal, createdAt: quotations.createdAt })
+    db.select({ id: quotations.id, quoteNumber: quotations.quoteNumber, status: quotations.status, grandTotal: quotations.grandTotal, currency: quotations.currency, createdAt: quotations.createdAt })
       .from(quotations).where(eq(quotations.quoteRequestId, id)).orderBy(desc(quotations.createdAt)),
     request.reviewedById ? db.query.staffUsers.findFirst({ where: eq(staffUsers.id, request.reviewedById), columns: { name: true } }) : null
   ]);

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAdminMedicine, listAllCategories } from "@/features/catalogue/admin-queries";
 import { requirePermission } from "@/lib/authorization";
 import { formatDateTime } from "@/lib/format";
-import { formatInr } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { can } from "@/lib/permissions";
 
 export const metadata = { title: "Medicine" };
@@ -49,7 +49,7 @@ export default async function MedicinePage({ params }: { params: Promise<{ id: s
               <ol className="grid gap-3 text-sm">
                 {prices.map((price) => (
                   <li key={price.id} className="border-l-2 pl-3" style={{ borderColor: price.isCurrent ? "var(--primary)" : "var(--border)" }}>
-                    <p className="font-medium tabular-nums">{formatInr(price.unitPrice)} <span className="text-muted-foreground">+ {price.gstRate}% GST</span>{price.isCurrent ? <span className="ml-2 text-xs text-primary">current</span> : null}</p>
+                    <p className="font-medium tabular-nums">{formatMoney(price.unitPrice, price.currency)} <span className="text-muted-foreground">+ {price.gstRate}% GST</span>{price.isCurrent ? <span className="ml-2 text-xs text-primary">current</span> : null}</p>
                     <p className="text-xs text-muted-foreground">{formatDateTime(price.createdAt)}{price.createdBy ? ` · ${price.createdBy}` : ""}</p>
                   </li>
                 ))}
