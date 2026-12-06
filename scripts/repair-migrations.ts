@@ -19,7 +19,12 @@ const url = process.env.DATABASE_URL;
 type JournalEntry = { tag: string; when: number };
 type Snapshot = { tables: Record<string, { name: string; schema: string; columns: Record<string, unknown> }> };
 
-const journal: JournalEntry[] = JSON.parse(fs.readFileSync("drizzle/meta/_journal.json", "utf8")).entries;
+/**
+ * Only these migrations can be recorded by this script, because it checks or applies
+ * their effects itself. Anything newer is left for `npm run db:migrate` to actually run.
+ */
+const REPAIRABLE = new Set(["0000_initial_schema", "0001_audit_log_append_only", "0002_usd_prices_and_images"]);
+const journal: JournalEntry[] = (JSON.parse(fs.readFileSync("drizzle/meta/_journal.json", "utf8")).entries as JournalEntry[]).filter((entry) => REPAIRABLE.has(entry.tag));
 const initialSnapshot: Snapshot = JSON.parse(fs.readFileSync("drizzle/meta/0000_snapshot.json", "utf8"));
 const fileOf = (tag: string) => fs.readFileSync(`drizzle/${tag}.sql`, "utf8");
 const hashOf = (tag: string) => crypto.createHash("sha256").update(fileOf(tag)).digest("hex");
@@ -72,7 +77,7 @@ async function main() {
 
     const unrecorded = journal.filter((entry) => !recorded.has(entry.when));
     if (!unrecorded.length && hasImageUrl) {
-      console.log("\nNothing to repair — the database is up to date.");
+      console.log("\nNothing to repair. Run `npm run db:migrate` to apply any newer migrations.");
       return;
     }
     console.log(`\nPlan:${triggerExists ? "" : " add the audit trigger;"}${hasImageUrl ? "" : " apply the USD/image_url change;"} record ${unrecorded.map((e) => e.tag).join(", ") || "nothing"} as applied.`);
@@ -87,7 +92,7 @@ async function main() {
       await tx.unsafe(`CREATE SCHEMA IF NOT EXISTS drizzle; CREATE TABLE IF NOT EXISTS drizzle.__drizzle_migrations (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint)`);
       for (const entry of unrecorded) await tx`insert into drizzle.__drizzle_migrations (hash, created_at) values (${hashOf(entry.tag)}, ${entry.when})`;
     });
-    console.log("Repaired. `npm run db:migrate` will now report nothing to do, and you can run `npm run products:import`.");
+    console.log("Repaired. Now run `npm run db:migrate` to apply any newer migrations.");
   } finally {
     await sql.end();
   }

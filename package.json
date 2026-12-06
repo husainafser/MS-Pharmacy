@@ -17,7 +17,7 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "db:local": "tsx scripts/local-db.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "db:repair-migrations": "tsx --env-file-if-exists=.env scripts/repair-migrations.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
     "staff": "tsx --env-file-if-exists=.env scripts/staff.ts",
