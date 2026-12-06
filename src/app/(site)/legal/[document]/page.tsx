@@ -13,7 +13,8 @@ const documents = {
       ["Why we use it", "To review your request, prepare and send a quotation, contact you about it, keep business and tax records, and protect the website from misuse."],
       ["Who processes it", "Your information is stored in our database hosting provider and website hosting provider. When you submit a request, our team is notified by email (through an email delivery provider) and by WhatsApp (through a messaging service that receives only the request reference, your name, company and country). TODO: list the named providers and their locations once confirmed."],
       ["How long we keep it", "TODO: set retention periods (for example, requests that do not lead to business deleted after a set number of months; commercial records kept as required by tax law)."],
-      ["Your choices", "You can ask us to access, correct or delete your information by contacting us using the details on the Contact page. TODO: name a contact person or grievance officer."]
+      ["Your choices", "You can ask us to access, correct or delete your information by contacting us using the details on the Contact page. TODO: name a contact person or grievance officer."],
+      ["Data sources", "The city suggestions in the quotation form use place names from GeoNames (geonames.org), licensed under Creative Commons Attribution 4.0."]
     ]
   },
   terms: {

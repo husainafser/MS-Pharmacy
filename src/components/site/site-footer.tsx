@@ -26,9 +26,7 @@ export function SiteFooter() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-slate-400">© {new Date().getFullYear()} MS Pharma Impex. All rights reserved.
-        <span className="mt-1 block">City names: <a href="https://www.geonames.org/" className="underline hover:text-slate-200" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0)</span>
-      </div>
+      <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-slate-400">© {new Date().getFullYear()} MS Pharma Impex. All rights reserved.</div>
     </footer>
   );
 }

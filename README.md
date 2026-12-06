@@ -141,7 +141,7 @@ product; the first is the main picture. Photos are resized in the browser (max 2
 from `/api/product-images/<id>` with year-long caching.
 
 **Quote form cities and phone codes:** city suggestions are static files in `public/data/cities`
-built from GeoNames (CC BY 4.0, credited in the footer); refresh them with
+built from GeoNames (CC BY 4.0, credited on the Privacy notice page); refresh them with
 `scripts/build-city-lists.ts`. Phone numbers are checked per country with `libphonenumber-js` and
 stored in international format (e.g. `+91 98765 43210`).
 
