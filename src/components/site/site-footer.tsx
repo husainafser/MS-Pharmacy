@@ -23,7 +23,6 @@ export function SiteFooter() {
           <ul className="mt-3 grid gap-2 text-sm">
             <li><Link href="/legal/privacy" className="hover:text-white hover:underline">Privacy notice</Link></li>
             <li><Link href="/legal/terms" className="hover:text-white hover:underline">Quotation terms</Link></li>
-            <li><Link href="/admin/login" className="hover:text-white hover:underline" rel="nofollow">Staff sign in</Link></li>
           </ul>
         </div>
       </div>
