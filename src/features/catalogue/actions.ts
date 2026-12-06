@@ -2,7 +2,6 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { categories, medicinePrices, medicines } from "@/db/schema";
@@ -86,7 +85,8 @@ export async function saveMedicine(_prev: ActionState, formData: FormData): Prom
   } catch (error) {
     return toFailure(error, "medicine.save_failed", values);
   }
-  if (created) redirect(`/admin/catalogue/${savedId}?created=1`);
+  // The form uploads any photos chosen during creation, then opens the new medicine.
+  if (created) return { ...success("Medicine created."), createdId: savedId };
   return success("Medicine saved.");
 }
 

@@ -13,7 +13,7 @@ export default async function NewMedicinePage() {
   return (
     <>
       <Link href="/admin/catalogue" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"><ArrowLeft className="size-4" aria-hidden="true" />All medicines</Link>
-      <div className="mt-4"><PageHeader title="Add medicine" description="New medicines start as drafts. You can add photos as soon as the medicine is created." /></div>
+      <div className="mt-4"><PageHeader title="Add medicine" description="Add the details and photos, then publish when everything is verified. New medicines start as drafts." /></div>
       <div className="mt-6 max-w-4xl"><MedicineForm defaults={{ status: "draft", prescriptionRequired: true }} categories={categories} /></div>
     </>
   );

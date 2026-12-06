@@ -8,47 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { deleteMedicineImage, moveMedicineImage, uploadMedicineImage } from "@/features/catalogue/image-actions";
-import { FULL_MAX_EDGE, MAX_FULL_BYTES, MAX_IMAGES_PER_MEDICINE, MAX_SOURCE_BYTES, MAX_THUMB_BYTES, productImagePath, THUMB_MAX_EDGE } from "@/features/catalogue/image-files";
+import { MAX_IMAGES_PER_MEDICINE, MAX_SOURCE_BYTES, productImagePath } from "@/features/catalogue/image-files";
+import { ACCEPTED_PHOTO_TYPES, formatBytes, PhotoError, photoFormData, preparePhoto } from "@/components/admin/photo-files";
 import { cn } from "@/lib/utils";
 
 export type AdminPhoto = { id: string; width: number; height: number; byteSize: number; originalName: string | null };
 
 type QueueItem = { key: string; name: string; status: "waiting" | "processing" | "uploading" | "done" | "error"; message?: string };
-
-const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
-
-function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
-  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
-}
-
-/** Resize in the browser so uploads stay small and fast (and under Vercel's 4.5 MB request limit). */
-async function resize(file: File, maxEdge: number, maxBytes: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("canvas");
-  context.imageSmoothingQuality = "high";
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  for (const quality of [0.86, 0.78, 0.68, 0.55]) {
-    let blob = await canvasToBlob(canvas, "image/webp", quality);
-    if (!blob || blob.type !== "image/webp") {
-      // Browsers without WebP encoding: JPEG on a white background (JPEG has no transparency).
-      context.globalCompositeOperation = "destination-over";
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.globalCompositeOperation = "source-over";
-      blob = await canvasToBlob(canvas, "image/jpeg", quality);
-    }
-    if (blob && blob.size <= maxBytes) return blob;
-  }
-  throw new Error("too-large");
-}
-
-const formatBytes = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 export function MedicinePhotos({ medicineId, productName, photos, canManage }: { medicineId: string; productName: string; photos: AdminPhoto[]; canManage: boolean }) {
   const router = useRouter();
@@ -75,22 +41,15 @@ export function MedicinePhotos({ medicineId, productName, photos, canManage }: {
     let uploaded = 0;
     for (const [index, file] of accepted.entries()) {
       const { key } = items[index];
-      if (!ACCEPT.includes(file.type)) { update(key, { status: "error", message: "Not a JPEG, PNG or WebP image." }); continue; }
-      if (file.size > MAX_SOURCE_BYTES) { update(key, { status: "error", message: `Larger than ${formatBytes(MAX_SOURCE_BYTES)}.` }); continue; }
       try {
         update(key, { status: "processing" });
-        const [full, thumb] = await Promise.all([resize(file, FULL_MAX_EDGE, MAX_FULL_BYTES), resize(file, THUMB_MAX_EDGE, MAX_THUMB_BYTES)]);
+        const photo = await preparePhoto(file);
         update(key, { status: "uploading" });
-        const data = new FormData();
-        data.set("medicineId", medicineId);
-        data.set("originalName", file.name);
-        data.set("file", full, "photo");
-        data.set("thumb", thumb, "thumb");
-        const result = await uploadMedicineImage(data);
+        const result = await uploadMedicineImage(photoFormData(medicineId, photo));
         if (result.ok) { uploaded++; update(key, { status: "done" }); }
         else update(key, { status: "error", message: result.error });
-      } catch {
-        update(key, { status: "error", message: "This file could not be read as an image." });
+      } catch (error) {
+        update(key, { status: "error", message: error instanceof PhotoError ? error.message : "Upload failed. Please try again." });
       }
     }
     if (uploaded) {
@@ -186,7 +145,7 @@ export function MedicinePhotos({ medicineId, productName, photos, canManage }: {
                 <p className="text-xs text-muted-foreground">{remaining} of {MAX_IMAGES_PER_MEDICINE} remaining · up to {formatBytes(MAX_SOURCE_BYTES)} each</p>
               </>
             ) : null}
-            <input ref={inputRef} type="file" accept={ACCEPT.join(",")} multiple className="hidden" data-testid="photo-file-input" onChange={(event) => event.target.files && void addFiles(event.target.files)} />
+            <input ref={inputRef} type="file" accept={ACCEPTED_PHOTO_TYPES.join(",")} multiple className="hidden" data-testid="photo-file-input" onChange={(event) => event.target.files && void addFiles(event.target.files)} />
           </div>
         ) : null}
 

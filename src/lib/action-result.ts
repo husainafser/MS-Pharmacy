@@ -12,6 +12,8 @@ export type ActionState = {
   fieldErrors?: Record<string, string[] | undefined>;
   /** Submitted text values, echoed back so the form keeps them after an error. */
   values?: Record<string, string>;
+  /** Id of a record the action created (the form decides where to go next). */
+  createdId?: string;
   /** Changes on every submission so client effects (toasts) fire once per result. */
   at?: number;
 };

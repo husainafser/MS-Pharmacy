@@ -16,6 +16,7 @@ export type FormState = {
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;
   values?: Record<string, string>;
+  createdId?: string;
   at?: number;
 };
 

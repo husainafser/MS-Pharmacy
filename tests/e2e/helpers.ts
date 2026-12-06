@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import postgres from "postgres";
 
 if (fs.existsSync(".env")) process.loadEnvFile(".env");
 
@@ -16,8 +17,22 @@ export async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
+/**
+ * The suite signs in more often than the real login rate limit allows, so the counters are
+ * cleared first. Only ever runs against the local/CI test database (see global-setup).
+ */
+async function resetLoginRateLimit() {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  try {
+    await sql`DELETE FROM rate_limits WHERE key LIKE 'staff-login%'`;
+  } finally {
+    await sql.end();
+  }
+}
+
 export async function signInAsAdmin(page: Page) {
   expect(admin.email, "Set E2E_ADMIN_EMAIL/E2E_ADMIN_PASSWORD or SEED_ADMIN_* in .env").toBeTruthy();
+  await resetLoginRateLimit();
   await signIn(page, admin.email, admin.password);
   await expect(page).toHaveURL(/\/admin$/);
 }

@@ -1,12 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FormError, idle, SubmitButton, useActionToast } from "@/components/forms/form-kit";
 import { saveMedicine } from "@/features/catalogue/actions";
+import { uploadMedicineImage } from "@/features/catalogue/image-actions";
+import { PendingPhotos, type PendingPhoto } from "@/components/admin/pending-photos";
+import { photoFormData } from "@/components/admin/photo-files";
 
 export type MedicineFormDefaults = {
   id?: string;
@@ -40,7 +46,35 @@ const selectClass = "h-9 w-full rounded-md border border-input bg-transparent px
 
 export function MedicineForm({ defaults, categories }: { defaults: MedicineFormDefaults; categories: { id: string; name: string; active: boolean }[] }) {
   const [state, action] = useActionState(saveMedicine, idle);
-  useActionToast(state);
+  useActionToast(state, { success: !state.createdId, error: false });
+  const router = useRouter();
+  const isNew = !defaults.id;
+  const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const handled = useRef<string | null>(null);
+
+  // After "Create medicine": upload the photos chosen on this page, in order, then open the medicine.
+  useEffect(() => {
+    const id = state.createdId;
+    if (!id || handled.current === id) return;
+    handled.current = id;
+    void (async () => {
+      let failed = 0;
+      for (const [index, photo] of pendingPhotos.entries()) {
+        setUploadStatus(`Uploading photo ${index + 1} of ${pendingPhotos.length}…`);
+        try {
+          const result = await uploadMedicineImage(photoFormData(id, photo));
+          if (!result.ok) failed++;
+        } catch {
+          failed++;
+        }
+      }
+      if (failed) toast.error(`Medicine created, but ${failed} photo${failed === 1 ? "" : "s"} could not be uploaded. Add ${failed === 1 ? "it" : "them"} again below.`);
+      else toast.success(pendingPhotos.length ? `Medicine created with ${pendingPhotos.length} photo${pendingPhotos.length === 1 ? "" : "s"}.` : "Medicine created.");
+      router.push(`/admin/catalogue/${id}?created=1`);
+    })();
+  }, [state.createdId, pendingPhotos, router]);
+  const busy = Boolean(uploadStatus) || Boolean(state.createdId);
   const e = state.fieldErrors ?? {};
   const v = (name: keyof MedicineFormDefaults) => state.values?.[name] ?? (defaults[name] as string | null | undefined) ?? "";
   const rxDefault = state.values ? state.values.prescriptionRequired === "on" : defaults.prescriptionRequired ?? true;
@@ -48,6 +82,7 @@ export function MedicineForm({ defaults, categories }: { defaults: MedicineFormD
   return (
     <form action={action} noValidate className="grid gap-6" key={state.at ?? "initial"}>
       {defaults.id ? <input type="hidden" name="id" value={defaults.id} /> : null}
+      {isNew ? <PendingPhotos photos={pendingPhotos} onChange={setPendingPhotos} disabled={busy} /> : null}
       <Card>
         <CardHeader><CardTitle className="text-base">Product</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -113,7 +148,10 @@ export function MedicineForm({ defaults, categories }: { defaults: MedicineFormD
       </Card>
 
       <FormError state={state} />
-      <div><SubmitButton pendingText="Saving…">{defaults.id ? "Save changes" : "Create medicine"}</SubmitButton></div>
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton pendingText={isNew ? "Creating…" : "Saving…"} disabled={busy}>{defaults.id ? "Save changes" : "Create medicine"}</SubmitButton>
+        {busy ? <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" />{uploadStatus ?? "Opening the new medicine…"}</p> : null}
+      </div>
     </form>
   );
 }

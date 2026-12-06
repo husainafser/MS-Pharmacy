@@ -208,3 +208,39 @@ test("admin uploads, reorders and deletes product photos", async ({ page }) => {
   await expect(page.getByText("This file could not be read as an image.")).toBeVisible();
   await expect(photos).toHaveCount(before + 1);
 });
+
+test("admin adds photos while creating a medicine", async ({ page }) => {
+  await signInAsAdmin(page);
+  const sku = `E2E-PH-${unique().toUpperCase()}`;
+  await page.goto("/admin/catalogue/new");
+  await page.getByTestId("new-photo-file-input").setInputFiles([
+    { name: "front.png", mimeType: "image/png", buffer: solidPng(1200, 900, [15, 118, 110]) },
+    { name: "back.png", mimeType: "image/png", buffer: solidPng(800, 1000, [245, 158, 11]) }
+  ]);
+  const chosen = page.getByRole("list", { name: "Photos to upload" }).locator("li");
+  await expect(chosen).toHaveCount(2);
+  await chosen.nth(1).getByRole("button", { name: "Make main" }).click();
+  await expect(chosen.first()).toContainText("back.png");
+
+  await page.getByLabel(/^Product name/).fill(`E2E Photo Product ${sku}`);
+  await page.getByLabel(/^SKU/).fill(sku);
+  await page.getByRole("button", { name: "Create medicine" }).click();
+  await expect(page).toHaveURL(/\/admin\/catalogue\/[0-9a-f-]{36}\?created=1$/);
+  await expect(page.getByText("Medicine created with 2 photos.")).toBeVisible();
+
+  const photos = page.getByRole("list", { name: "Product photos" }).locator("li");
+  await expect(photos).toHaveCount(2);
+  await expect(photos.first().getByText("Main photo")).toBeVisible();
+  await expect(photos.first()).toContainText("800×1000");
+});
+
+test("photos picked before a failed create are kept", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/catalogue/new");
+  await page.getByTestId("new-photo-file-input").setInputFiles([{ name: "front.png", mimeType: "image/png", buffer: solidPng(600, 600, [15, 118, 110]) }]);
+  const chosen = page.getByRole("list", { name: "Photos to upload" }).locator("li");
+  await expect(chosen).toHaveCount(1);
+  await page.getByRole("button", { name: "Create medicine" }).click();
+  await expect(page.getByText("Enter the product name.")).toBeVisible();
+  await expect(chosen).toHaveCount(1);
+});
