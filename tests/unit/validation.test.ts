@@ -136,6 +136,16 @@ describe("password policy", () => {
 });
 
 describe("business settings schema", () => {
+  it("normalises contact details and rejects bad links", () => {
+    const base = { legalName: "Example Pvt Ltd", displayName: "Example", gstin: "", drugLicenceNumbers: "", email: "", phone: "", legalAddress: "", quotationValidityDays: "30", defaultTerms: "Payment terms apply.", authorizedSignatory: "" };
+    const ok = businessSettingsSchema.parse({ ...base, contactName: "Mohammed", phone: "+919322778731", secondaryPhone: "+91 90578 16188", whatsappUrl: "https://wa.me/message/7VOUY2AMOLSVC1", telegram: "Mohdysw21", email: "a@example.com" });
+    expect(ok).toMatchObject({ contactName: "Mohammed", whatsappUrl: "https://wa.me/message/7VOUY2AMOLSVC1", telegram: "@Mohdysw21" });
+    expect(businessSettingsSchema.parse(base)).toMatchObject({ contactName: null, secondaryPhone: null, whatsappUrl: null, telegram: null });
+    expect(businessSettingsSchema.safeParse({ ...base, whatsappUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(businessSettingsSchema.safeParse({ ...base, whatsappUrl: "https://evil.example/wa.me" }).success).toBe(false);
+    expect(businessSettingsSchema.safeParse({ ...base, telegram: "a b" }).success).toBe(false);
+  });
+
   it("validates GSTIN format", () => {
     const base = { legalName: "Example Pvt Ltd", displayName: "Example", gstin: "", drugLicenceNumbers: "", email: "", phone: "", legalAddress: "", quotationValidityDays: "30", defaultTerms: "Payment terms apply.", authorizedSignatory: "" };
     expect(businessSettingsSchema.safeParse(base).success).toBe(true);

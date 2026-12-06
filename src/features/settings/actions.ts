@@ -23,7 +23,8 @@ export async function saveBusinessSettings(_prev: ActionState, formData: FormDat
       if (changed.length) await recordAudit(tx, { actorId: actor.id, action: "business_settings.updated", entityType: "business_settings", entityId: existing?.id, metadata: { changed } });
     });
     revalidatePath("/admin/settings");
-    revalidatePath("/contact");
+    // Contact details appear in the footer of every public page.
+    revalidatePath("/", "layout");
     return success("Settings saved.");
   } catch (error) {
     return toFailure(error, "settings.save_failed", values);

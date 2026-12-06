@@ -285,6 +285,11 @@ export const businessSettings = pgTable("business_settings", {
   drugLicenceNumbers: varchar("drug_licence_numbers", { length: 300 }),
   email: varchar("email", { length: 320 }),
   phone: varchar("phone", { length: 30 }),
+  /** Public contact details shown on the Contact page and in the footer. */
+  contactName: varchar("contact_name", { length: 120 }),
+  secondaryPhone: varchar("secondary_phone", { length: 30 }),
+  whatsappUrl: varchar("whatsapp_url", { length: 300 }),
+  telegram: varchar("telegram", { length: 64 }),
   legalAddress: text("legal_address"),
   quotationValidityDays: integer("quotation_validity_days").notNull().default(30),
   defaultTerms: text("default_terms").notNull(),

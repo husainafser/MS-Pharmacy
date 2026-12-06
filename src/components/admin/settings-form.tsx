@@ -14,6 +14,10 @@ type Settings = {
   drugLicenceNumbers: string | null;
   email: string | null;
   phone: string | null;
+  contactName: string | null;
+  secondaryPhone: string | null;
+  whatsappUrl: string | null;
+  telegram: string | null;
   legalAddress: string | null;
   quotationValidityDays: number;
   defaultTerms: string;
@@ -35,7 +39,11 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           <Field label="GSTIN" name="gstin" error={e.gstin}>{(p) => <Input {...p} defaultValue={v("gstin")} maxLength={15} className="font-mono uppercase" />}</Field>
           <Field label="Drug licence number(s)" name="drugLicenceNumbers" error={e.drugLicenceNumbers} hint="e.g. wholesale licence numbers — printed on quotations.">{(p) => <Input {...p} defaultValue={v("drugLicenceNumbers")} maxLength={300} />}</Field>
           <Field label="Public email" name="email" error={e.email}>{(p) => <Input {...p} type="email" defaultValue={v("email")} />}</Field>
-          <Field label="Public phone" name="phone" error={e.phone}>{(p) => <Input {...p} type="tel" defaultValue={v("phone")} />}</Field>
+          <Field label="Public phone" name="phone" error={e.phone} hint="With country code, e.g. +91 93227 78731.">{(p) => <Input {...p} type="tel" defaultValue={v("phone")} />}</Field>
+          <Field label="Contact person" name="contactName" error={e.contactName}>{(p) => <Input {...p} defaultValue={v("contactName")} maxLength={120} />}</Field>
+          <Field label="Second phone" name="secondaryPhone" error={e.secondaryPhone}>{(p) => <Input {...p} type="tel" defaultValue={v("secondaryPhone")} />}</Field>
+          <Field label="WhatsApp link" name="whatsappUrl" error={e.whatsappUrl} hint="Your wa.me link. If empty, the public phone is used.">{(p) => <Input {...p} type="url" defaultValue={v("whatsappUrl")} placeholder="https://wa.me/…" />}</Field>
+          <Field label="Telegram username" name="telegram" error={e.telegram}>{(p) => <Input {...p} defaultValue={v("telegram")} placeholder="@username" />}</Field>
           <Field label="Registered address" name="legalAddress" error={e.legalAddress} className="sm:col-span-2">{(p) => <Textarea {...p} defaultValue={v("legalAddress")} rows={3} />}</Field>
         </CardContent>
       </Card>
