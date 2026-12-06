@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, MapPin, MessageCircle, Phone, Send, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VerifiedBusiness } from "@/components/site/verified-business";
 import { getBusinessSettings } from "@/features/admin/queries";
 import { contactDetails } from "@/lib/contact";
 
@@ -17,15 +18,15 @@ export default async function ContactPage() {
   const settings = await getBusinessSettings();
   const contact = contactDetails(settings);
   return (
-    <div className="mx-auto grid max-w-5xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_.9fr] lg:px-8">
-      <div>
+    <div className="mx-auto grid max-w-5xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_.9fr] lg:gap-x-10 lg:gap-y-8 lg:px-8">
+      <div className="lg:col-start-1 lg:row-start-1">
         <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">Contact us</h1>
         <p className="mt-4 max-w-xl text-lg leading-8 text-muted-foreground">
           Call, message us on WhatsApp or Telegram, or send an email. For prices, a quotation request is fastest: it gives our team the products, quantities and contact details needed to reply accurately.
         </p>
         <Button asChild size="lg" className="mt-6"><Link href="/request-quote">Request a quotation</Link></Button>
       </div>
-      <section aria-labelledby="details-heading" className="rounded-xl border bg-card p-6 shadow-xs">
+      <section aria-labelledby="details-heading" className="h-fit rounded-xl border bg-card p-6 shadow-xs lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <h2 id="details-heading" className="font-serif text-xl font-semibold">{settings?.displayName ?? "MS Pharma Impex"}</h2>
         {contact.any ? (
           <ul className="mt-4 grid gap-4 text-sm">
@@ -67,6 +68,7 @@ export default async function ContactPage() {
           </dl>
         ) : null}
       </section>
+      <VerifiedBusiness brandName={settings?.displayName ?? "MS Pharma Impex"} gstin={null} className="h-fit lg:col-start-1 lg:row-start-2" />
     </div>
   );
 }

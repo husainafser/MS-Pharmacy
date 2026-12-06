@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { VerifiedBusiness } from "@/components/site/verified-business";
+import { getBusinessSettings } from "@/features/admin/queries";
 
 export const metadata: Metadata = {
   title: "About us",
@@ -16,7 +18,8 @@ const principles = [
   { title: "Clear quotations", text: "Quotations list each product, quantity, unit price, applicable taxes, validity and the terms that apply." }
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const settings = await getBusinessSettings();
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
       <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">About MS Pharma Impex</h1>
@@ -31,6 +34,7 @@ export default function AboutPage() {
           </section>
         ))}
       </div>
+      <VerifiedBusiness brandName={settings?.displayName ?? "MS Pharma Impex"} gstin={settings?.gstin ?? null} className="mt-10" />
       <p className="mt-10 text-sm text-muted-foreground">Information on this website supports commercial enquiries only. It is not medical advice.</p>
       <Button asChild className="mt-6"><Link href="/request-quote">Request a quotation</Link></Button>
     </div>
