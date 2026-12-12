@@ -244,3 +244,14 @@ test("photos picked before a failed create are kept", async ({ page }) => {
   await expect(page.getByText("Enter the product name.")).toBeVisible();
   await expect(chosen).toHaveCount(1);
 });
+
+test("admin lists search as you type", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/catalogue");
+  await page.getByRole("searchbox", { name: "Search" }).fill("DEMO-003");
+  await expect(page).toHaveURL(/q=DEMO-003/);
+  await expect(page.getByRole("link", { name: "Demo Capsule 3" })).toBeVisible();
+  await page.getByLabel("Status").selectOption("published");
+  await expect(page).toHaveURL(/status=published/);
+  await expect(page).toHaveURL(/q=DEMO-003/);
+});

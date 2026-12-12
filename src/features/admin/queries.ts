@@ -1,14 +1,46 @@
 import "server-only";
 
 import { and, count, desc, eq, gte, ilike, inArray, max, or, type SQL } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { getDb, isDatabaseConfigured } from "@/db";
-import { auditLogs, customers, medicines, quotations, quoteRequests, staffUsers } from "@/db/schema";
+import { auditLogs, businessSettings, customers, medicines, quotations, quoteRequests, staffUsers } from "@/db/schema";
 import { DEFAULT_PAGE_SIZE, likePattern, toPage } from "@/lib/pagination";
 
 export async function getBusinessSettings() {
   if (!isDatabaseConfigured()) return null;
   return (await getDb().query.businessSettings.findFirst()) ?? null;
 }
+
+export const SETTINGS_CACHE_TAG = "business-settings";
+
+/**
+ * Public business details (footer, Contact, About). Shown on every page, so cached; saving
+ * Settings clears the cache at once, and it refreshes at least every 5 minutes anyway.
+ */
+export const getPublicBusinessSettings = unstable_cache(
+  async () => {
+    if (!isDatabaseConfigured()) return null;
+    const [row] = await getDb()
+      .select({
+        displayName: businessSettings.displayName,
+        legalName: businessSettings.legalName,
+        gstin: businessSettings.gstin,
+        drugLicenceNumbers: businessSettings.drugLicenceNumbers,
+        email: businessSettings.email,
+        phone: businessSettings.phone,
+        contactName: businessSettings.contactName,
+        secondaryPhone: businessSettings.secondaryPhone,
+        whatsappUrl: businessSettings.whatsappUrl,
+        telegram: businessSettings.telegram,
+        legalAddress: businessSettings.legalAddress
+      })
+      .from(businessSettings)
+      .limit(1);
+    return row ?? null;
+  },
+  ["public-business-settings"],
+  { tags: [SETTINGS_CACHE_TAG], revalidate: 300 }
+);
 
 export async function getDashboardMetrics() {
   const db = getDb();

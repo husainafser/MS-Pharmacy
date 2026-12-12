@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Mail, MapPin, MessageCircle, Phone, Send, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VerifiedBusiness } from "@/components/site/verified-business";
-import { getBusinessSettings } from "@/features/admin/queries";
+import { getPublicBusinessSettings } from "@/features/admin/queries";
 import { contactDetails } from "@/lib/contact";
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function ContactPage() {
-  const settings = await getBusinessSettings();
+  const settings = await getPublicBusinessSettings();
   const contact = contactDetails(settings);
   return (
     <div className="mx-auto grid max-w-5xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_.9fr] lg:gap-x-10 lg:gap-y-8 lg:px-8">

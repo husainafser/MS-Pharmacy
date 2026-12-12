@@ -14,8 +14,8 @@ test.describe("public site", () => {
 
   test("catalogue search, filters and product page", async ({ page }) => {
     await page.goto("/catalogue");
+    // Results update as you type — no button to press.
     await page.getByRole("searchbox", { name: "Search medicines" }).fill("Capsule");
-    await page.getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL(/q=Capsule/);
     await expect(page.getByText(/products? matching “Capsule”/)).toBeVisible();
     const first = page.locator("article h2 a").first();
@@ -24,6 +24,21 @@ test.describe("public site", () => {
     await first.click();
     await expect(page.locator("h1")).toHaveText(name);
     await expectAccessible(page);
+  });
+
+  test("category and prescription filters apply immediately and keep the search", async ({ page }) => {
+    await page.goto("/catalogue?q=capsule");
+    const chips = page.getByRole("navigation", { name: "Categories" }).getByRole("link");
+    const second = chips.nth(1);
+    const label = (await second.innerText()).replace(/\s*\(\d+\)$/, "");
+    await second.click();
+    await expect(page).toHaveURL(/category=/);
+    await expect(page).toHaveURL(/q=capsule/);
+    await expect(second).toHaveAttribute("aria-current", "page");
+    await expect(page.getByText(`in ${label}`)).toBeVisible();
+    await page.getByLabel("Prescription status").selectOption("yes");
+    await expect(page).toHaveURL(/rx=yes/);
+    await expect(page.getByRole("searchbox", { name: "Search medicines" })).toHaveValue("capsule");
   });
 
   test("search with no results shows a helpful empty state", async ({ page }) => {

@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { humanize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -20,37 +19,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
   );
 }
 
-type FilterOption = { value: string; label: string };
-
-/**
- * Search + filter bar. A plain GET form: works without JavaScript, keeps state
- * in the URL (shareable, back-button friendly) and resets to page 1.
- */
-export function ListToolbar({ search, searchPlaceholder, filters = [], resetHref }: { search?: string; searchPlaceholder: string; filters?: { name: string; label: string; value?: string; options: FilterOption[] }[]; resetHref: string }) {
-  const active = Boolean(search || filters.some((filter) => filter.value));
-  return (
-    <form role="search" className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-      <label className="relative flex-1 sm:min-w-64">
-        <span className="sr-only">Search</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input name="q" defaultValue={search} placeholder={searchPlaceholder} className="h-10 bg-card pl-9" />
-      </label>
-      {filters.map((filter) => (
-        <label key={filter.name} className="sm:w-48">
-          <span className="sr-only">{filter.label}</span>
-          <select name={filter.name} defaultValue={filter.value ?? ""} className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring">
-            <option value="">{filter.label}: all</option>
-            {filter.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-      ))}
-      <div className="flex gap-2">
-        <Button type="submit" variant="secondary" className="h-10">Apply</Button>
-        {active ? <Button asChild variant="ghost" className="h-10"><Link href={resetHref}>Clear</Link></Button> : null}
-      </div>
-    </form>
-  );
-}
+export { ListToolbar } from "@/components/admin/list-toolbar";
 
 /** "products" → "product", "entries" → "entry". */
 const singular = (noun: string) => noun.replace(/ies$/, "y").replace(/s$/, "");

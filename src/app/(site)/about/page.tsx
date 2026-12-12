@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { VerifiedBusiness } from "@/components/site/verified-business";
-import { getBusinessSettings } from "@/features/admin/queries";
+import { getPublicBusinessSettings } from "@/features/admin/queries";
 
 export const metadata: Metadata = {
   title: "About us",
@@ -19,7 +19,7 @@ const principles = [
 ];
 
 export default async function AboutPage() {
-  const settings = await getBusinessSettings();
+  const settings = await getPublicBusinessSettings();
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
       <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">About MS Pharma Impex</h1>

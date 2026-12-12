@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Mail, MessageCircle, Phone, Send, User } from "lucide-react";
 import { Logo } from "@/components/site/logo";
-import { getBusinessSettings } from "@/features/admin/queries";
+import { getPublicBusinessSettings } from "@/features/admin/queries";
 import { contactDetails } from "@/lib/contact";
 
 export async function SiteFooter() {
-  const contact = contactDetails(await getBusinessSettings());
+  const contact = contactDetails(await getPublicBusinessSettings());
   return (
     <footer className="mt-16 bg-brand-ink text-slate-300">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr] lg:px-8">

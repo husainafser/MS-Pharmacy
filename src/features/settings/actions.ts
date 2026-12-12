@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { SETTINGS_CACHE_TAG } from "@/features/admin/queries";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { businessSettings } from "@/db/schema";
@@ -24,6 +25,7 @@ export async function saveBusinessSettings(_prev: ActionState, formData: FormDat
     });
     revalidatePath("/admin/settings");
     // Contact details appear in the footer of every public page.
+    updateTag(SETTINGS_CACHE_TAG);
     revalidatePath("/", "layout");
     return success("Settings saved.");
   } catch (error) {

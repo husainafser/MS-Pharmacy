@@ -135,6 +135,12 @@ Use Neon's *branching* integration (one database branch per preview) or a separa
 Prices are US dollars. Categories, dosage forms and pictures (`public/products/*.svg`) are first
 guesses to review in Admin → Catalogue. Existing SKUs are never overwritten, so it is safe to re-run.
 
+**Speed — keep the app next to the database:** the Neon database is in Singapore
+(`ap-southeast-1`), so `vercel.json` runs the app's server functions in Vercel's Singapore region
+(`sin1`). If you ever move the database, change this to match; otherwise every page pays for
+round trips between continents. Neon's free plan also pauses the database after a few idle minutes,
+so the first visit after a quiet period takes a second or two longer.
+
 **Product photos:** upload them in Admin → Medicines → (product) → Photos. Several photos per
 product; the first is the main picture. Photos are resized in the browser (max 2000 px, plus a
 640 px thumbnail) and stored in Postgres, so no extra storage service is needed. They are served
