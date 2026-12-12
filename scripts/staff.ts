@@ -55,6 +55,15 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  // Drizzle wraps database errors as "Failed query: …"; the useful reason is in `cause`.
+  const err = error as { code?: string; message?: string; cause?: { code?: string; message?: string } };
+  const code = err.cause?.code ?? err.code;
+  const reason = err.cause?.message ?? err.message ?? String(error);
+  process.stderr.write(`Failed: ${reason}\n`);
+  if (code === "ENOTFOUND" || code === "ECONNREFUSED" || code === "ETIMEDOUT" || /getaddrinfo|timeout|ECONNRESET/i.test(reason)) {
+    process.stderr.write("This is a network problem: your computer cannot reach the database. Check your internet (try the mobile hotspot) and run it again.\n");
+  } else if (code === "42P01" || /does not exist/i.test(reason)) {
+    process.stderr.write("The database is missing tables. Run `npm run db:migrate` first, then try again.\n");
+  }
   process.exit(1);
 });
