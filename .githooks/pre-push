@@ -1,11 +1,17 @@
 #!/bin/sh
-# Guardrail: a push needs the user's permission and a passing check. Works for every agent.
-# The user approves by typing yes in their own terminal, or by running the command with GUARD_APPROVED=1.
+# Guardrail: a push needs the user's permission and passing guard tests. Works for every agent and tool.
+# The user approves in one of three ways:
+#   1. GUARD_APPROVED=1 in front of the command
+#   2. `npm run guard:approve -- push` in a terminal, then push from any tool (GitHub Desktop included)
+#   3. typing yes when this hook asks in a terminal
+# The full check (lint, typecheck, tests, build) runs in CI on every push. Run `npm run check` yourself for a local run.
+. "$(dirname "$0")/_env.sh"
 ROOT="$(git rev-parse --show-toplevel)"
 
 # 1. Permission.
 approved=0
 if [ "$GUARD_APPROVED" = "1" ]; then approved=1; fi
+if [ "$approved" = "0" ] && guard_consume_approval push; then approved=1; fi
 if [ "$approved" = "0" ] && [ -r /dev/tty ] && [ -w /dev/tty ]; then
   printf "Guardrail: allow this push? Type yes to continue: " > /dev/tty
   read answer < /dev/tty
@@ -13,13 +19,12 @@ if [ "$approved" = "0" ] && [ -r /dev/tty ] && [ -w /dev/tty ]; then
 fi
 if [ "$approved" != "1" ]; then
   echo "Blocked by guardrail: push needs the user's permission." >&2
-  echo "User: run it in your own terminal, or prefix the command with GUARD_APPROVED=1." >&2
+  echo "User: run 'npm run guard:approve -- push' in a terminal (then retry), or prefix the command with GUARD_APPROVED=1." >&2
   exit 1
 fi
 
-# 2. Checks must pass before anything leaves this machine.
+# 2. The guard itself must still work before anything leaves this machine (about one second).
+guard_need_node
 cd "$ROOT" || exit 1
-echo "Guardrail: running guard tests and npm run check before push..." >&2
-npm run guard:test >&2 || { echo "Blocked: guard tests failed." >&2; exit 1; }
-npm run check >&2 || { echo "Blocked: npm run check failed." >&2; exit 1; }
+node --test .agents/guard/ >&2 || { echo "Blocked: the guard tests failed." >&2; exit 1; }
 exit 0

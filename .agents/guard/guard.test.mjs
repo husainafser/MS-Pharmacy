@@ -45,6 +45,17 @@ test("hook bypass and privilege escalation are denied", () => {
   assert.equal(bash("rm -rf ."), "deny");
 });
 
+test("agents can never approve a commit or push themselves", () => {
+  for (const c of ["npm run guard:approve -- push", "node .agents/guard/approve.mjs push", "echo 'push 9999999999' > .git/guard-approval", "cat .git/guard-approval", "printf x >> .git/guard-approval"]) {
+    assert.equal(bash(c), "deny", c);
+  }
+  // Talking about it is fine: git add of the script and quoted text are not execution.
+  assert.equal(bash("git log --oneline -- .agents/guard/approve.mjs"), "allow");
+  assert.equal(file("Write", "/proj/.git/guard-approval"), "deny");
+  assert.equal(file("Edit", "/proj/.git/guard-approval"), "deny");
+  assert.equal(file("Read", "/proj/.git/guard-approval"), "deny");
+});
+
 test("harmless text mentioning a command is not blocked as that command", () => {
   assert.equal(skeleton('echo "git push"'), 'echo ""');
   assert.equal(bash('echo "git push is blocked"'), "allow");
@@ -141,6 +152,8 @@ test("plan-auto switch only relaxes routine work and expires", () => {
   assert.equal(run("curl https://example.com"), "ask");
   assert.equal(run("git reset --hard"), "ask");
   assert.equal(run("sudo ls"), "deny");
+  assert.equal(run("npm run guard:approve -- push"), "deny"); // even while plan-auto is on
+  assert.equal(run("echo x > .git/guard-approval"), "deny");
   assert.equal(edit(".agents/guard/guard.mjs"), "ask");
   assert.equal(edit(".agents/guard/plan-auto.json"), "ask");
   assert.equal(edit(".claude/settings.json"), "ask");

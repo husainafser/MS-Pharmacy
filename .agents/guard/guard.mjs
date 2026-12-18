@@ -188,6 +188,9 @@ export function classifyBash(command, { root, cwd, env = process.env }) {
   if (/--no-verify\b|core\.hooksPath|\bgit\s+commit\b[^\n;|&]*\s-n\b/.test(skel)) {
     return { decision: "deny", reason: "Skipping or changing git hooks is not allowed." };
   }
+  if (/\bguard:approve\b|\bnode\s+\S*approve\.mjs\b|guard-approval/.test(skel)) {
+    return { decision: "deny", reason: "Only you can approve a commit or push, in your own terminal (npm run guard:approve). Agents must never run it or touch .git/guard-approval." };
+  }
   if (touchesApproval && !isGitWrite) {
     return { decision: "deny", reason: `${APPROVAL_VAR} may only be set by the user on a commit or push.` };
   }
@@ -296,6 +299,9 @@ function classifyToolRaw(tool, input, ctx) {
     const target = input.file_path || input.notebook_path || input.path || "";
     const abs = target ? path.resolve(cwd, expandHome(target)) : root;
     const outside = !isInside(root, abs);
+    if (path.basename(abs).startsWith("guard-approval")) {
+      return { decision: "deny", reason: "The approval file is written only by `npm run guard:approve`, in your own terminal." };
+    }
     if (outside && !isAllowedOutside(root, abs)) {
       return { decision: "ask", reason: "Rule 4: this path is outside the project folder." };
     }
