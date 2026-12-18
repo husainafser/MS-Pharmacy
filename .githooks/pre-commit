@@ -1,0 +1,18 @@
+#!/bin/sh
+# Guardrail: a commit needs the user's permission and a clean staged scan. Works for every agent.
+# The user approves by typing yes in their own terminal, or by running the command with GUARD_APPROVED=1.
+ROOT="$(git rev-parse --show-toplevel)"
+
+# 1. The content scan always runs, even when approved.
+node "$ROOT/.agents/guard/scan-staged.mjs" || exit 1
+
+# 2. Permission.
+if [ "$GUARD_APPROVED" = "1" ]; then exit 0; fi
+if [ -r /dev/tty ] && [ -w /dev/tty ]; then
+  printf "Guardrail: allow this commit? Type yes to continue: " > /dev/tty
+  read answer < /dev/tty
+  [ "$answer" = "yes" ] && exit 0
+fi
+echo "Blocked by guardrail: commit needs the user's permission." >&2
+echo "User: run it in your own terminal, or prefix the command with GUARD_APPROVED=1." >&2
+exit 1

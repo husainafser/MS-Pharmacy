@@ -1,0 +1,42 @@
+# Codex execution rules for this project. Strictest matching rule wins.
+# See AGENTS.md, section "Guardrails".
+
+# Rule 2: commit and push need the user's permission.
+prefix_rule(pattern = ["git", "commit"], decision = "prompt", justification = "Commit needs the user's permission.")
+prefix_rule(pattern = ["git", "push"], decision = "prompt", justification = "Push needs the user's permission.")
+prefix_rule(pattern = ["git", "push", "--force"], decision = "forbidden", justification = "Force push is not allowed.")
+prefix_rule(pattern = ["git", "push", "-f"], decision = "forbidden", justification = "Force push is not allowed.")
+
+# Destructive git.
+prefix_rule(pattern = ["git", "reset"], decision = "prompt", justification = "Can lose work.")
+prefix_rule(pattern = ["git", "clean"], decision = "prompt", justification = "Deletes untracked files.")
+prefix_rule(pattern = ["git", "checkout"], decision = "prompt", justification = "Can overwrite working files.")
+prefix_rule(pattern = ["git", "rebase"], decision = "prompt", justification = "Rewrites history.")
+prefix_rule(pattern = ["git", "stash"], decision = "prompt", justification = "Can hide or lose work.")
+
+# Rule 3: database data.
+prefix_rule(pattern = ["psql"], decision = "prompt", justification = "Direct database access needs the user's permission.")
+prefix_rule(pattern = ["drizzle-kit", "push"], decision = "forbidden", justification = "Schema push can drop data. Use migrations.")
+prefix_rule(pattern = ["drizzle-kit", "drop"], decision = "forbidden", justification = "Can drop data.")
+prefix_rule(pattern = ["npm", "run", "db:migrate"], decision = "prompt", justification = "Writes to the database.")
+prefix_rule(pattern = ["npm", "run", "db:seed"], decision = "prompt", justification = "Writes to the database.")
+prefix_rule(pattern = ["npm", "run", "db:repair-migrations"], decision = "prompt", justification = "Writes to the database.")
+prefix_rule(pattern = ["npm", "run", "products:import"], decision = "prompt", justification = "Writes to the database.")
+prefix_rule(pattern = ["npm", "run", "staff"], decision = "prompt", justification = "Writes to the database.")
+
+# Deploy, remote and downloads.
+prefix_rule(pattern = ["vercel"], decision = "prompt", justification = "Deploy or remote change.")
+prefix_rule(pattern = ["gh"], decision = "prompt", justification = "Changes things on GitHub.")
+prefix_rule(pattern = ["npm", "publish"], decision = "forbidden", justification = "Publishing is not allowed.")
+prefix_rule(pattern = ["ssh"], decision = "prompt", justification = "Leaves this machine.")
+prefix_rule(pattern = ["scp"], decision = "prompt", justification = "Leaves this machine.")
+prefix_rule(pattern = ["curl"], decision = "prompt", justification = "Network access.")
+prefix_rule(pattern = ["wget"], decision = "prompt", justification = "Network access.")
+prefix_rule(pattern = ["sudo"], decision = "forbidden", justification = "Elevated privileges are not allowed.")
+
+# Dependencies.
+prefix_rule(pattern = ["npm", ["install", "i", "uninstall", "update", "ci"]], decision = "prompt", justification = "Changes package-lock.json and runs install scripts.")
+prefix_rule(pattern = ["npx"], decision = "prompt", justification = "Downloads and runs code.")
+
+# Delete.
+prefix_rule(pattern = ["rm"], decision = "prompt", justification = "Deletes files.")

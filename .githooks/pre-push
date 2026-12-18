@@ -1,0 +1,25 @@
+#!/bin/sh
+# Guardrail: a push needs the user's permission and a passing check. Works for every agent.
+# The user approves by typing yes in their own terminal, or by running the command with GUARD_APPROVED=1.
+ROOT="$(git rev-parse --show-toplevel)"
+
+# 1. Permission.
+approved=0
+if [ "$GUARD_APPROVED" = "1" ]; then approved=1; fi
+if [ "$approved" = "0" ] && [ -r /dev/tty ] && [ -w /dev/tty ]; then
+  printf "Guardrail: allow this push? Type yes to continue: " > /dev/tty
+  read answer < /dev/tty
+  [ "$answer" = "yes" ] && approved=1
+fi
+if [ "$approved" != "1" ]; then
+  echo "Blocked by guardrail: push needs the user's permission." >&2
+  echo "User: run it in your own terminal, or prefix the command with GUARD_APPROVED=1." >&2
+  exit 1
+fi
+
+# 2. Checks must pass before anything leaves this machine.
+cd "$ROOT" || exit 1
+echo "Guardrail: running guard tests and npm run check before push..." >&2
+npm run guard:test >&2 || { echo "Blocked: guard tests failed." >&2; exit 1; }
+npm run check >&2 || { echo "Blocked: npm run check failed." >&2; exit 1; }
+exit 0

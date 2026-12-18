@@ -29,3 +29,19 @@ blob-report/
 .idea/
 *.log
 *.exe
+
+# local agent settings (personal, not shared)
+.claude/settings.local.json
+CLAUDE.local.md
+.gemini/
+.agent/
+
+# agent audit log (local only)
+.agents/audit.log
+.agents/guard/plan-auto.json
+
+# Fastify service and local source data
+api/node_modules
+api/dist
+api/.env
+data/

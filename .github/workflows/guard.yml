@@ -1,0 +1,25 @@
+name: guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Guard files exist and hooks are executable
+        run: |
+          for f in .agents/guard/guard.mjs .agents/guard/claude-hook.mjs .agents/guard/scan-staged.mjs .claude/settings.json AGENTS.md; do
+            test -f "$f" || { echo "Missing $f"; exit 1; }
+          done
+          for f in .githooks/pre-commit .githooks/pre-push; do
+            test -x "$f" || { echo "$f is not executable"; exit 1; }
+          done
+      - name: Guard tests
+        run: node --test .agents/guard/
