@@ -42,7 +42,7 @@ services:
     profiles: ["api"]
     build:
       context: .
-      dockerfile: api/Dockerfile
+      dockerfile: docker/api.Dockerfile
     environment:
       NODE_ENV: production
       PORT: "4000"

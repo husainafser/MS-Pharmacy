@@ -1,5 +1,5 @@
 # Build context must be the REPO ROOT, because the API bundles code shared from ../src:
-#   docker build -f api/Dockerfile -t ms-pharma-api .
+#   docker build -f docker/api.Dockerfile -t ms-pharma-api .
 FROM node:22-alpine AS build
 WORKDIR /repo
 COPY api/package.json api/package-lock.json ./api/

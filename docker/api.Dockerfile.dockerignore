@@ -1,4 +1,4 @@
-# Used because the build context is the repo root (docker build -f api/Dockerfile .)
+# Used because the build context is the repo root (docker build -f docker/api.Dockerfile .)
 **/node_modules
 **/.next
 **/.git
