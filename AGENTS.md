@@ -74,7 +74,7 @@ Never skip git hooks, change the git hooks path, or edit the guard files to get 
 | --- | --- | --- |
 | Shared logic | `.agents/guard/guard.mjs` | All rules in one place: execution, commit and push, DB, folder limit, secrets, deploy and network, dependencies, destructive git |
 | Claude Code hooks | `.claude/settings.json`, `.agents/guard/claude-hook.mjs` | Every tool call (Bash, files, MCP, web, subagents, scheduled tasks). A rules reminder on each prompt. A tamper check at session start. An audit log. Bypass mode is disabled |
-| Git hooks (any agent) | `.githooks/pre-commit`, `.githooks/pre-push` | Commit and push need `yes` in a real terminal or `GUARD_APPROVED=1`. Commits scan for secrets, env files, keys, big files and `.xlsx`. Pushes run `npm run guard:test` and `npm run check` |
+| Git hooks (any agent or tool) | `.githooks/pre-commit`, `.githooks/pre-push` | Commit and push need your approval (see below). Commits scan for secrets, env files, keys, big files and `.xlsx`. Pushes run the guard tests (about a second). The full `npm run check` runs in CI |
 | Codex | `.codex/config.toml`, `.codex/rules/default.rules` | Folder-only sandbox, asks before acting, prompts or forbids risky commands |
 | Antigravity | `GEMINI.md` and this file | Rules only. The git hooks are its safety net |
 | CI | `.github/workflows/guard.yml` | Runs the guard tests on every push and pull request |
@@ -84,6 +84,17 @@ DB scripts (`db:migrate`, `db:seed`, `db:repair-migrations`, `products:import`, 
 Audit log: `.agents/audit.log` (local only, git-ignored).
 
 Run `npm run guard:test` after changing any guard file.
+
+### Approving a commit or push (for the user)
+
+Three ways, all single use:
+1. **GitHub Desktop or any other GUI:** in a terminal run `npm run guard:approve -- push` (or `commit`, or `all`), then click Push or Commit within 10 minutes (`--minutes=N`, at most 30).
+2. **Terminal:** run `git commit` or `git push` and type `yes` when the hook asks.
+3. **One command:** prefix it with `GUARD_APPROVED=1`.
+
+`guard:approve` refuses to run without a real terminal and writes `.git/guard-approval` (never committed).
+Agents must never run it, set `GUARD_APPROVED=1` on their own, or touch that file. The guard denies those attempts, even while plan-auto is on.
+GUI tools start hooks with a minimal PATH, so `.githooks/_env.sh` looks for Node in the usual places. If Node is missing the hook stops with a message. It never skips the secret scan.
 
 ### Plan-auto switch (temporary, user-created)
 
