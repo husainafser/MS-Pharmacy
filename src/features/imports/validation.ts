@@ -157,4 +157,4 @@ export function validateImportRows(rows: ImportRowRaw[]) {
   });
 }
 
-export const IMPORT_TEMPLATE_CSV = "SKU,Product Name,Generic Name,Strength,Dosage Form,Manufacturer,Pack Size,Category,Image URL,Unit Price USD,GST Rate,Prescription Required,Publish,Description,Composition\nEXAMPLE-001,Example Product 10 mg,Example generic,10 mg,Tablet,Example Manufacturer,10 x 10,Example category,/products/tablet.svg,12.50,0,yes,no,,\n";
+export { IMPORT_TEMPLATE_CSV } from "@/features/imports/template";

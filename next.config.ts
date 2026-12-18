@@ -31,6 +31,34 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" }
 ];
 
+/**
+ * Routes served by the Fastify API (see api/). Only active when FASTIFY_API_URL is set,
+ * for example https://ms-pharma-api.vercel.app. Unset it and the Next route handlers answer again.
+ * The admin routes and the Swagger docs need AUTH_SECRET on the API (same value as here) to read the staff cookie.
+ * Auth.js itself (/api/auth/*) always stays in Next.
+ */
+const fastifyRoutes = [
+  "/api/health",
+  "/api/catalogue",
+  "/api/product-images/:id",
+  "/api/admin/import-template",
+  "/api/documents/quotes/:id",
+  "/api/docs/:path*"
+];
+
+function fastifyTarget() {
+  const raw = process.env.FASTIFY_API_URL?.trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("not http(s)");
+    return url.origin;
+  } catch {
+    console.warn("FASTIFY_API_URL is not a valid http(s) URL. Ignoring it; the Next route handlers will answer.");
+    return null;
+  }
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -41,6 +69,12 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" }
   },
   serverExternalPackages: ["@node-rs/argon2", "@react-pdf/renderer"],
+  async rewrites() {
+    const target = fastifyTarget();
+    if (!target) return [];
+    // beforeFiles: the proxy wins over the route handlers that still exist in src/app/api.
+    return { beforeFiles: fastifyRoutes.map((source) => ({ source, destination: `${target}${source}` })), afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

@@ -1,0 +1,14 @@
+# Used because the build context is the repo root (docker build -f api/Dockerfile .)
+**/node_modules
+**/.next
+**/.git
+api/dist
+api/.env
+api/.env.*
+.env
+.env.*
+.local
+data
+test-results
+*.xlsx
+*.log
