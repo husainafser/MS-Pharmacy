@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildApp } from "../../app";
+import { buildApp } from "../../build-app";
 
 beforeEach(() => {
   // No database configured: the route must report "degraded" with 503, exactly like the Next route.

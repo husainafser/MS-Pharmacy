@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildApp } from "../src/app";
+import { buildApp } from "../src/build-app";
 import { parseEnv } from "../src/bootstrap/env";
 
 let app: Awaited<ReturnType<typeof buildApp>>;

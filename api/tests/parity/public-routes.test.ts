@@ -28,7 +28,7 @@ vi.mock("@/db", () => ({
   })
 }));
 
-import { buildApp } from "../../src/app";
+import { buildApp } from "../../src/build-app";
 import { GET as nextCatalogue } from "../../../src/app/api/catalogue/route";
 import { GET as nextHealth } from "../../../src/app/api/health/route";
 import { GET as nextImage } from "../../../src/app/api/product-images/[id]/route";

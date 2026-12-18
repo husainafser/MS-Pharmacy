@@ -46,7 +46,7 @@ vi.mock("@/db", () => ({
   })
 }));
 
-import { buildApp } from "../../src/app";
+import { buildApp } from "../../src/build-app";
 import { GET as nextTemplate } from "../../../src/app/api/admin/import-template/route";
 import { GET as nextQuote } from "../../../src/app/api/documents/quotes/[id]/route";
 

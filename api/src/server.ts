@@ -1,5 +1,5 @@
-// Local and Docker entry point. (Vercel uses index.ts.)
-import { buildApp } from "./app";
+// Local and Docker entry point. (Vercel finds it by its name: src/server.ts calls listen.)
+import { buildApp } from "./build-app";
 import { env, logger, registerShutdown } from "./bootstrap";
 
 try {
