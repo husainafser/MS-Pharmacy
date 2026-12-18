@@ -14,7 +14,7 @@ import { hash } from "@node-rs/argon2";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import * as schema from "../src/db/schema";
+import * as schema from "../../src/db/schema";
 
 const [command, emailArg] = process.argv.slice(2);
 

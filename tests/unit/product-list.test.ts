@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryFor, detectDosageForm, extractStrength, parseProductList } from "../../scripts/product-list";
+import { categoryFor, detectDosageForm, extractStrength, parseProductList } from "../../scripts/data/product-list";
 
 const header = ["Sr no", "Product Name", "Pack size", "Prices  $"];
 

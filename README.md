@@ -148,7 +148,7 @@ from `/api/product-images/<id>` with year-long caching.
 
 **Quote form cities and phone codes:** city suggestions are static files in `public/data/cities`
 built from GeoNames (CC BY 4.0, credited on the Privacy notice page); refresh them with
-`scripts/build-city-lists.ts`. Phone numbers are checked per country with `libphonenumber-js` and
+`scripts/data/build-city-lists.ts`. Phone numbers are checked per country with `libphonenumber-js` and
 stored in international format (e.g. `+91 98765 43210`).
 
 **Future migrations:** after changing `src/db/schema.ts`, run `npm run db:generate`, review the SQL
@@ -248,10 +248,16 @@ These are **not** legal advice; have them checked by qualified professionals.
 
 ```
 drizzle/                 SQL migrations (committed; applied with npm run db:migrate)
-scripts/                 local-db.ts (dev Postgres), staff.ts (emergency CLI)
+scripts/db/              local-db.ts (dev Postgres), migrate.ts, repair-migrations.ts
+scripts/data/            import-products.ts, product-list.ts, build-city-lists.ts
+scripts/admin/           staff.ts (emergency CLI)
 src/app/(site)/          public pages
 src/app/admin/           staff workspace (login + (dashboard)/…)
 src/app/api/             health, catalogue lookup, quotation PDF, import template, auth
+                         (all except auth can be served by the Fastify API in api/, see docs/api.md)
+api/                     Fastify API (TypeScript 7): bootstrap/, modules/, integrations/, infra/, shared/
+docker-compose.yml       local Postgres and Redis (npm run docker:up)
+docs/                    architecture.md, api.md, github-branch-protection.md
 src/components/          ui/ (shadcn), site/, admin/, forms/
 src/features/<domain>/   queries.ts (reads), actions.ts (Server Actions), schema.ts (Zod)
 src/lib/                 auth guard, permissions, money maths, rate limit, audit, env, logger

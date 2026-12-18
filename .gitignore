@@ -44,4 +44,4 @@ CLAUDE.local.md
 api/node_modules
 api/dist
 api/.env
-data/
+/data/

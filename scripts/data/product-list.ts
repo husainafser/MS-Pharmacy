@@ -5,7 +5,7 @@
  *
  * Pure functions only (no database) so the rules can be unit-tested.
  */
-import { paiseToDecimal, parseMoneyToPaise } from "../src/lib/money";
+import { paiseToDecimal, parseMoneyToPaise } from "../../src/lib/money";
 
 export type ParsedProduct = {
   /** Spreadsheet row number (1-based, header is row 1). */

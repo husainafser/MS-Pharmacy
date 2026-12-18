@@ -18,8 +18,8 @@ import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as XLSX from "xlsx";
-import * as schema from "../src/db/schema";
-import { slugify } from "../src/features/catalogue/schema";
+import * as schema from "../../src/db/schema";
+import { slugify } from "../../src/features/catalogue/schema";
 import { parseProductList, type ParsedProduct } from "./product-list";
 
 const args = process.argv.slice(2);

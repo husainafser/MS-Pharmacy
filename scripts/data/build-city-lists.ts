@@ -1,7 +1,7 @@
 /**
  * Builds public/data/cities/<COUNTRY>.json — the city suggestions for the quote request form.
  *
- *   npx tsx scripts/build-city-lists.ts <folder with GeoNames files>
+ *   npx tsx scripts/data/build-city-lists.ts <folder with GeoNames files>
  *
  * Source: GeoNames (https://www.geonames.org), licensed CC BY 4.0. Download into one folder:
  *   https://download.geonames.org/export/dump/cities5000.zip   (unzip → cities5000.txt)
@@ -14,10 +14,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { countryCodes } from "../src/lib/countries";
+import { countryCodes } from "../../src/lib/countries";
 
 const source = process.argv[2];
-if (!source) throw new Error("Usage: npx tsx scripts/build-city-lists.ts <geonames folder>");
+if (!source) throw new Error("Usage: npx tsx scripts/data/build-city-lists.ts <geonames folder>");
 const outDir = path.resolve("public/data/cities");
 const SMALL_COUNTRY = 25;
 

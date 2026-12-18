@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "nextjs", "import"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "nextjs/no-html-link-for-pages": "off",
+    "eslint/no-control-regex": "off",
+    "import/namespace": "off"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2022": true
+  },
+  "ignorePatterns": [
+    ".next/**",
+    "node_modules/**",
+    "drizzle/**",
+    ".local/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    ".agents/**",
+    "public/**",
+    "api/dist/**"
+  ]
+}
