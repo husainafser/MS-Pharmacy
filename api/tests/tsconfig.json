@@ -1,0 +1,7 @@
+{
+  // For editors: tests are not part of ../tsconfig.json (Vercel type-checks that one), so they get this config.
+  // `npm run typecheck` uses ../tsconfig.typecheck.json, which covers the same files.
+  "extends": "../tsconfig.typecheck.json",
+  "include": ["./**/*.ts", "../src/**/*.ts", "../../src/types/*.d.ts"],
+  "exclude": []
+}

@@ -22,6 +22,8 @@ describe("api/ layout for Vercel", () => {
   it("keeps tsconfig.json small: Vercel type-checks it, and it must not reach tests or the Next app's auth and routes", () => {
     const config = JSON.parse(readFileSync(`${apiDir}/tsconfig.json`, "utf8"));
     expect(config.include).toEqual(["src", "stubs"]);
+    expect(config.compilerOptions.typeRoots).toEqual(["./node_modules/@types"]);
+    expect(config.compilerOptions.rootDir).toBe("..");
     expect(JSON.stringify(config.include)).not.toContain("tests");
     // The full check (tests, config files, Next types) lives in tsconfig.typecheck.json.
     const full = readFileSync(`${apiDir}/tsconfig.typecheck.json`, "utf8");

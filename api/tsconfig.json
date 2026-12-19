@@ -13,6 +13,8 @@
     "forceConsistentCasingInFileNames": true,
     "jsx": "react-jsx",
     "types": ["node"],
+    "typeRoots": ["./node_modules/@types"],
+    "rootDir": "..",
     "paths": {
       "@/*": ["../src/*"],
       "server-only": ["./stubs/server-only.ts"],
