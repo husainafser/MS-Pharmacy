@@ -41,7 +41,7 @@ CLAUDE.local.md
 .agents/guard/plan-auto.json
 
 # Fastify service and local source data
-api/node_modules
-api/dist
-api/.env
+backend/node_modules
+backend/dist
+backend/.env
 /data/

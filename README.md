@@ -254,8 +254,8 @@ scripts/admin/           staff.ts (emergency CLI)
 src/app/(site)/          public pages
 src/app/admin/           staff workspace (login + (dashboard)/…)
 src/app/api/             health, catalogue lookup, quotation PDF, import template, auth
-                         (all except auth can be served by the Fastify API in api/, see docs/api.md)
-api/                     Fastify API (TypeScript 7): bootstrap/, modules/, integrations/, infra/, shared/
+                         (all except auth can be served by the Fastify API in backend/, see docs/api.md)
+backend/                     Fastify API (TypeScript 7): bootstrap/, modules/, integrations/, infra/, shared/
 docker-compose.yml       local Postgres and Redis (npm run docker:up)
 docs/                    architecture.md, api.md, github-branch-protection.md
 src/components/          ui/ (shadcn), site/, admin/, forms/

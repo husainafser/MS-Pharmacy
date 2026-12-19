@@ -2,9 +2,9 @@
 **/node_modules
 **/.next
 **/.git
-api/dist
-api/.env
-api/.env.*
+backend/dist
+backend/.env
+backend/.env.*
 .env
 .env.*
 .local

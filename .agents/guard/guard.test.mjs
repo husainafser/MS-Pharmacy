@@ -135,7 +135,7 @@ test("plan-auto switch only relaxes routine work and expires", () => {
   for (const c of ["npm run build", "npm install zod", "npx vitest run", "docker compose config", "curl http://localhost:4000/health", "git add -A", "rm -rf dist", "npm run db:migrate"]) {
     assert.equal(run(c), "allow", c);
   }
-  assert.equal(edit("api/src/app.ts"), "allow");
+  assert.equal(edit("backend/src/app.ts"), "allow");
   assert.equal(edit("AGENTS.md"), "allow");
   assert.equal(edit(".github/workflows/ci.yml"), "allow");
 

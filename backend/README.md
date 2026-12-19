@@ -13,5 +13,5 @@ npm run typecheck && npm test
 npm run build               # dist/server.js (local, Docker; Vercel builds src/server.ts itself)
 ```
 
-This API shares code with the Next app in `../src` (database, queries, PDF, role matrix). Inside `api/`, `@/` means `../src`.
+This API shares code with the Next app in `../src` (database, queries, PDF, role matrix). Inside `backend/`, `@/` means `../src`.
 It never reads the repo-root `.env`.

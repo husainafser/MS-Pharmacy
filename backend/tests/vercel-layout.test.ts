@@ -1,11 +1,15 @@
-// Vercel builds the api/ folder when it is the project's Root Directory. These rules keep it on its normal Fastify build.
+// Vercel builds the backend/ folder when it is the project's Root Directory. These rules keep it on its normal Fastify build.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const apiDir = fileURLToPath(new URL("..", import.meta.url));
 
-describe("api/ layout for Vercel", () => {
+describe("backend/ layout for Vercel", () => {
+  it("there is no top-level api/ folder: Vercel would build its files as serverless functions in the site project", () => {
+    expect(existsSync(fileURLToPath(new URL("../../api", import.meta.url)))).toBe(false);
+  });
+
   it("has no Dockerfile (Vercel would build it as a Docker project with the wrong context). It lives in ../docker", () => {
     const names = readdirSync(apiDir).filter((name) => /^dockerfile/i.test(name));
     expect(names).toEqual([]);

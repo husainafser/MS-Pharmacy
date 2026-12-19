@@ -5,7 +5,7 @@ Two apps in one repository.
 | App | Folder | What it is | TypeScript |
 | --- | --- | --- | --- |
 | Website and staff workspace | `src/` | Next.js 16, the pages people see | 5.9 |
-| REST API | `api/` | Fastify 5, serves the `/api/*` routes | 7 |
+| REST API | `backend/` | Fastify 5, serves the `/api/*` routes | 7 |
 
 ## How a request flows
 
@@ -26,15 +26,15 @@ Browser -> Next (Vercel project 1)
 
 Fastify imports existing code from `src/` instead of copying it: the database (`@/db`), catalogue queries, the quotation PDF, the role matrix (`@/lib/permissions`).
 
-- Inside `api/`, `@/` means the Next app's `src/`. The API's own files use relative imports.
-- The `server-only` package throws outside Next, so `api/stubs/server-only.ts` replaces it.
-- Shared packages (`drizzle-orm`, `postgres`, `zod`, `react`, `@react-pdf/renderer`, `@auth/core`) are pinned to the same versions in `api/package.json`. A test fails if the two copies differ.
-- Do not import `src/lib/authorization.ts` or `src/auth.ts` into the API. They need Next. Use `api/src/shared/auth` instead.
+- Inside `backend/`, `@/` means the Next app's `src/`. The API's own files use relative imports.
+- The `server-only` package throws outside Next, so `backend/stubs/server-only.ts` replaces it.
+- Shared packages (`drizzle-orm`, `postgres`, `zod`, `react`, `@react-pdf/renderer`, `@auth/core`) are pinned to the same versions in `backend/package.json`. A test fails if the two copies differ.
+- Do not import `src/lib/authorization.ts` or `src/auth.ts` into the API. They need Next. Use `backend/src/shared/auth` instead.
 
-## Folder map of `api/`
+## Folder map of `backend/`
 
 ```
-api/src/
+backend/src/
   main.ts            local and Docker entry: starts the server
   index.ts           Vercel entry: exports the app
   app.ts             buildApp(): composes everything (tests use this)
@@ -59,14 +59,14 @@ Each module has: `<name>.routes.ts`, `.schema.ts` (zod), `.service.ts` (logic), 
 
 ### Add a feature
 
-1. Copy a folder in `api/src/modules/`, rename the files.
-2. Register it in `api/src/bootstrap/modules.ts`.
+1. Copy a folder in `backend/src/modules/`, rename the files.
+2. Register it in `backend/src/bootstrap/modules.ts`.
 3. Give every route a zod schema and tags. Swagger is built from them.
 4. If the Next site must call it, add its path to `fastifyRoutes` in `next.config.ts` and to the test in `tests/unit/next-config-rewrites.test.ts`.
 
 ### Add a third-party service
 
-1. Copy `api/src/integrations/email/`. Define the port in `<name>.types.ts`.
+1. Copy `backend/src/integrations/email/`. Define the port in `<name>.types.ts`.
 2. Keep a `console` adapter for development and tests (sends nothing).
 3. Add the real vendor as one file in `providers/`, add its name to the enum in `<name>.config.ts`, and read its keys there.
 4. To switch vendor later, change one env value. Modules do not change.
@@ -81,4 +81,4 @@ JSON, one line per event, on stdout (same style as the Next app). The host colle
 
 ## Two TypeScript versions
 
-TypeScript 7 (the native compiler) has no stable programmatic API yet, which tools like typescript-eslint and Next.js rely on. So `api/` uses 7 and the Next app stays on 5.9. Upgrade the Next app later, once those tools support 7.
+TypeScript 7 (the native compiler) has no stable programmatic API yet, which tools like typescript-eslint and Next.js rely on. So `backend/` uses 7 and the Next app stays on 5.9. Upgrade the Next app later, once those tools support 7.

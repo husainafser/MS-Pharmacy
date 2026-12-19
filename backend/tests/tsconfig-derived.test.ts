@@ -1,5 +1,5 @@
 // Vercel's build writes its own tsconfig in another folder that extends ours and runs TypeScript with it.
-// Relative settings in api/tsconfig.json must therefore not depend on where that config lives.
+// Relative settings in backend/tsconfig.json must therefore not depend on where that config lives.
 // (Real failure: "TS2688: Cannot find type definition file for 'node'".)
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -22,7 +22,7 @@ function run(extra: Record<string, unknown>, args: string[] = []) {
   }
 }
 
-describe.skipIf(!existsSync(tsc))("a tsconfig in another folder that extends api/tsconfig.json", () => {
+describe.skipIf(!existsSync(tsc))("a tsconfig in another folder that extends backend/tsconfig.json", () => {
   it("still finds the Node types and type-checks", () => {
     const result = run({}, ["--noEmit"]);
     expect(result.stdout + result.stderr).not.toContain("TS2688");

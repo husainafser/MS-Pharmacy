@@ -26,7 +26,7 @@ describe("shared package versions", () => {
   const rootDir = fromApi("../..");
   // Shared code runs inside the API with the API's copy of these packages. They must match the Next app.
   for (const name of ["drizzle-orm", "postgres", "zod", "react", "@react-pdf/renderer", "@auth/core"]) {
-    it(`${name} is the same version in api/ and the repo root`, () => {
+    it(`${name} is the same version in backend/ and the repo root`, () => {
       expect(installedVersion(apiDir, name)).toBe(installedVersion(rootDir, name));
     });
   }

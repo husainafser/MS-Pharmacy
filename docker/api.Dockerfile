@@ -2,18 +2,18 @@
 #   docker build -f docker/api.Dockerfile -t ms-pharma-api .
 FROM node:22-alpine AS build
 WORKDIR /repo
-COPY api/package.json api/package-lock.json ./api/
-RUN cd api && npm ci
+COPY backend/package.json backend/package-lock.json ./backend/
+RUN cd backend && npm ci
 COPY api ./api
 COPY src ./src
-RUN cd api && npm run build
+RUN cd backend && npm run build
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
-COPY api/package.json api/package-lock.json ./
+COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
-COPY --from=build /repo/api/dist ./dist
+COPY --from=build /repo/backend/dist ./dist
 USER node
 EXPOSE 4000
 CMD ["node", "dist/server.js"]

@@ -49,12 +49,13 @@ Run `npm run check` before every commit.
 - `src/lib`: helpers
 - `scripts`: `db/` (local DB, migrations), `data/` (imports, city lists), `admin/` (staff CLI)
 - `tests`: e2e and unit tests
-- `api`: Fastify API with its own `package.json` and TypeScript 7. See `docs/architecture.md` and `docs/api.md`
+- `backend`: Fastify API with its own `package.json` and TypeScript 7. See `docs/architecture.md` and `docs/api.md`
 - `docs`: architecture, API guide, GitHub branch protection
 
 API rules:
-- Code in `api/` that imports `@/...` is using the Next app's `src/`. Do not copy that code into `api/`.
-- `api/` never reads the repo-root `.env`. Use `api/.env` with a local database.
+- Never name a top-level folder `api`. Vercel turns a root `api/` folder into serverless functions in the site project (extra builds and public endpoints). The Fastify service lives in `backend/`.
+- Code in `backend/` that imports `@/...` is using the Next app's `src/`. Do not copy that code into `backend/`.
+- `backend/` never reads the repo-root `.env`. Use `backend/.env` with a local database.
 - Every API route needs a zod schema and a parity or unit test. Swagger is built from the schemas.
 - Run `npm run check` before committing. It covers both apps.
 
