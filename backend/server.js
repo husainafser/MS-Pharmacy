@@ -10,11 +10,26 @@
 import Fastify from "fastify";
 import { buildApp, env, logger, registerShutdown } from "./dist/app.js";
 
+const startedAt = Date.now();
+const elapsed = () => Date.now() - startedAt;
+logger.info("startup.begin", { node: process.version, onVercel: Boolean(process.env.VERCEL), port: env.port });
+
+let app;
 try {
-  const app = await buildApp({ fastify: Fastify });
-  registerShutdown(app);
-  await app.listen({ host: env.host, port: env.port });
+  app = await buildApp({ fastify: Fastify });
 } catch (error) {
-  logger.error("startup.failed", { error });
+  logger.error("startup.failed", { stage: "build", error });
   process.exit(1);
 }
+logger.info("startup.app_built", { ms: elapsed() });
+registerShutdown(app);
+
+// Do not `await` listen() at the top level. Vercel takes over the listening step, and a module that waits
+// for it can wait forever, so the function never finishes starting. Report the result in the logs instead.
+app.listen({ host: env.host, port: env.port }).then(
+  () => logger.info("startup.listening", { ms: elapsed(), host: env.host, port: env.port }),
+  (error) => {
+    logger.error("startup.failed", { stage: "listen", error });
+    process.exit(1);
+  }
+);
