@@ -19,6 +19,12 @@ describe("api/ layout for Vercel", () => {
     expect(config.services).toBeUndefined(); // vercel.json rejects "framework" when "services" is used
   });
 
+  it("src/server.ts imports fastify and calls listen itself (Vercel checks the entry file for both)", () => {
+    const source = readFileSync(`${apiDir}/src/server.ts`, "utf8");
+    expect(source).toMatch(/from\s+["']fastify["']/);
+    expect(source).toMatch(/\.listen\(/);
+  });
+
   it("has exactly one file Vercel can take for the server entry: src/server.ts", () => {
     const candidates = readdirSync(`${apiDir}/src`).filter((name) => /^(app|index|server)\.(js|mjs|cjs|ts|cts|mts)$/.test(name));
     expect(candidates).toEqual(["server.ts"]);
