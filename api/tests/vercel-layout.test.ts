@@ -19,6 +19,21 @@ describe("api/ layout for Vercel", () => {
     expect(config.services).toBeUndefined(); // vercel.json rejects "framework" when "services" is used
   });
 
+  it("keeps tsconfig.json small: Vercel type-checks it, and it must not reach tests or the Next app's auth and routes", () => {
+    const config = JSON.parse(readFileSync(`${apiDir}/tsconfig.json`, "utf8"));
+    expect(config.include).toEqual(["src", "stubs"]);
+    expect(JSON.stringify(config.include)).not.toContain("tests");
+    // The full check (tests, config files, Next types) lives in tsconfig.typecheck.json.
+    const full = readFileSync(`${apiDir}/tsconfig.typecheck.json`, "utf8");
+    expect(full).toContain('"tests"');
+    expect(JSON.parse(readFileSync(`${apiDir}/package.json`, "utf8")).scripts.typecheck).toContain("tsconfig.typecheck.json");
+  });
+
+  it("installs the type packages the build needs as normal dependencies", () => {
+    const pkg = JSON.parse(readFileSync(`${apiDir}/package.json`, "utf8"));
+    expect(Object.keys(pkg.dependencies)).toEqual(expect.arrayContaining(["@types/node", "@types/react"]));
+  });
+
   it("src/server.ts imports fastify and calls listen itself (Vercel checks the entry file for both)", () => {
     const source = readFileSync(`${apiDir}/src/server.ts`, "utf8");
     expect(source).toMatch(/from\s+["']fastify["']/);

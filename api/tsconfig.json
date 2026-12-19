@@ -20,8 +20,12 @@
       "drizzle-orm/*": ["./node_modules/drizzle-orm/*"],
       "postgres": ["./node_modules/postgres"],
       "zod": ["./node_modules/zod"],
-      "zod/*": ["./node_modules/zod/*"]
+      "zod/*": ["./node_modules/zod/*"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "@react-pdf/renderer": ["./node_modules/@react-pdf/renderer"]
     }
   },
-  "include": ["src", "tests", "stubs", "tsup.config.ts", "vitest.config.ts", "../src/types/*.d.ts"]
+  "include": ["src", "stubs"],
+  "exclude": ["src/**/*.test.ts"]
 }
