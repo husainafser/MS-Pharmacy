@@ -15,7 +15,7 @@ export type PermissionMessages = { unauthorized: string; forbidden: string };
 
 /**
  * A Fastify preHandler: 401 when nobody is signed in, 403 when the role lacks the permission.
- * The messages are per route because the old Next routes did not agree on them (parity matters more than tidiness).
+ * The messages are per route because the old Next routes did not agree on them (kept exactly as they were, so clients see no change).
  * Responses are never cacheable.
  */
 export function requirePermission(permission: Permission, messages: PermissionMessages = { unauthorized: "Unauthorized", forbidden: "Forbidden" }) {

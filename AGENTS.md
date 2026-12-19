@@ -56,7 +56,7 @@ API rules:
 - Never name a top-level folder `api`. Vercel turns a root `api/` folder into serverless functions in the site project (extra builds and public endpoints). The Fastify service lives in `backend/`.
 - Code in `backend/` that imports `@/...` is using the Next app's `src/`. Do not copy that code into `backend/`.
 - `backend/` never reads the repo-root `.env`. Use `backend/.env` with a local database.
-- Every API route needs a zod schema and a parity or unit test. Swagger is built from the schemas.
+- Every API route needs a zod schema and a test in `backend/tests/routes/`. Swagger is built from the schemas.
 - Run `npm run check` before committing. It covers both apps.
 
 ## Guardrails (mandatory for every agent)

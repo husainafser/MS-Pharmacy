@@ -2,12 +2,10 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "./helpers";
 
 /**
- * The REST routes behind the site and admin. By default they run against the Next app.
- * Set E2E_API_URL (for example http://localhost:4000) to run the same checks against the Fastify API.
- * Cookies are shared between ports on localhost, so the admin sign-in done on the site also works on the API.
+ * The REST routes behind the site and admin. They are served by the Fastify API (backend/); the site forwards
+ * them, so these checks go through the site's address, exactly like a browser. The admin sign-in cookie
+ * reaches the API through that forwarding.
  */
-const apiUrl = process.env.E2E_API_URL;
-if (apiUrl) test.use({ baseURL: apiUrl });
 
 const UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
 
@@ -59,7 +57,7 @@ test.describe("staff routes", () => {
 
   test("open for a signed-in super admin", async ({ page, baseURL }) => {
     await signInAsAdmin(page);
-    const api = apiUrl ?? baseURL!;
+    const api = baseURL!;
 
     const template = await page.context().request.get(`${api}/api/admin/import-template`);
     expect(template.status()).toBe(200);
@@ -72,11 +70,10 @@ test.describe("staff routes", () => {
     expect(await missing.json()).toMatchObject({ error: "Not found" });
   });
 
-  test("Swagger docs are closed when signed out and open to a super admin (Fastify only)", async ({ page, request }) => {
-    test.skip(!apiUrl, "Swagger is served by the Fastify API.");
+  test("Swagger docs are closed when signed out and open to a super admin", async ({ page, request, baseURL }) => {
     expect((await request.get("/api/docs/json")).status()).toBe(401);
     await signInAsAdmin(page);
-    const response = await page.context().request.get(`${apiUrl}/api/docs/json`);
+    const response = await page.context().request.get(`${baseURL}/api/docs/json`);
     expect(response.status()).toBe(200);
     const spec = await response.json();
     expect(spec.openapi).toBe("3.1.0");

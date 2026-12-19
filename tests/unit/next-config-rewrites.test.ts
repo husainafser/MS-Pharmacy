@@ -3,36 +3,41 @@ import nextConfig from "../../next.config";
 
 afterEach(() => vi.unstubAllEnvs());
 
-async function rewrites() {
-  return nextConfig.rewrites?.();
-}
+type Rules = { beforeFiles: { source: string; destination: string }[] };
+const rewrites = async () => (await nextConfig.rewrites?.()) as Rules;
 
-describe("Fastify proxy rewrites", () => {
-  it("are off when FASTIFY_API_URL is not set (rollback switch)", async () => {
-    vi.stubEnv("FASTIFY_API_URL", "");
-    expect(await rewrites()).toEqual([]);
-  });
+const MOVED = ["/api/health", "/api/catalogue", "/api/product-images/:id", "/api/admin/import-template", "/api/documents/quotes/:id", "/api/docs/:path*"];
 
-  it("forward exactly the moved routes to the API when it is set", async () => {
+describe("Fastify proxy rewrites (the old Next route handlers are gone, so the proxy is always on)", () => {
+  it("forward exactly the moved routes to the configured API", async () => {
     vi.stubEnv("FASTIFY_API_URL", "https://ms-pharma-api.example.com/");
-    const result = (await rewrites()) as { beforeFiles: { source: string; destination: string }[] };
-    const base = "https://ms-pharma-api.example.com";
-    expect(result.beforeFiles).toEqual(
-      ["/api/health", "/api/catalogue", "/api/product-images/:id", "/api/admin/import-template", "/api/documents/quotes/:id", "/api/docs/:path*"].map((source) => ({ source, destination: `${base}${source}` }))
-    );
+    const { beforeFiles } = await rewrites();
+    expect(beforeFiles).toEqual(MOVED.map((source) => ({ source, destination: `https://ms-pharma-api.example.com${source}` })));
   });
 
   it("never proxy Auth.js, so sign-in stays in Next", async () => {
     vi.stubEnv("FASTIFY_API_URL", "https://ms-pharma-api.example.com");
-    const result = (await rewrites()) as { beforeFiles: { source: string }[] };
-    expect(result.beforeFiles.some((rule) => rule.source.startsWith("/api/auth"))).toBe(false);
+    const { beforeFiles } = await rewrites();
+    expect(beforeFiles.some((rule) => rule.source.startsWith("/api/auth"))).toBe(false);
   });
 
-  it("ignore a value that is not an http(s) URL", async () => {
+  it("default to the local API when nothing is set (npm run api:dev)", async () => {
+    vi.stubEnv("FASTIFY_API_URL", "");
+    vi.stubEnv("VERCEL", "");
+    const { beforeFiles } = await rewrites();
+    expect(beforeFiles[0]).toEqual({ source: "/api/health", destination: "http://127.0.0.1:4000/api/health" });
+  });
+
+  it("make a Vercel build fail when the address is missing, instead of deploying a dead catalogue", async () => {
+    vi.stubEnv("FASTIFY_API_URL", "");
+    vi.stubEnv("VERCEL", "1");
+    await expect(rewrites()).rejects.toThrow(/FASTIFY_API_URL is required on Vercel/);
+  });
+
+  it("reject an address that is not http(s)", async () => {
     vi.stubEnv("FASTIFY_API_URL", "not a url");
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(await rewrites()).toEqual([]);
+    await expect(rewrites()).rejects.toThrow(/must be an http\(s\) address/);
     vi.stubEnv("FASTIFY_API_URL", "ftp://example.com");
-    expect(await rewrites()).toEqual([]);
+    await expect(rewrites()).rejects.toThrow(/must be an http\(s\) address/);
   });
 });

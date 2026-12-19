@@ -83,27 +83,9 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
+      # Playwright starts the Fastify API (backend, port 4000) and then the site, which forwards its /api routes to it.
       - name: End-to-end tests
         run: npm run test:e2e
-
-      # The same API checks again, now served by the Fastify API (production mode, Swagger on).
-      - name: Start the Fastify API
-        run: |
-          NODE_ENV=production DOCS_ENABLED=true PORT=4000 LOG_LEVEL=info node backend/server.js > api.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4000/api/health && exit 0; sleep 1; done
-          cat api.log
-          exit 1
-
-      - name: API end-to-end tests against Fastify
-        run: E2E_API_URL=http://localhost:4000 npx playwright test tests/e2e/api.spec.ts --project=desktop
-
-      - name: Upload API log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: api-log
-          path: api.log
-          retention-days: 7
 
       - name: Upload Playwright report
         if: failure()

@@ -47,8 +47,15 @@ cp .env.example .env            # then fill in the values (see below)
 npm run db:local                # terminal 1: starts Postgres on 127.0.0.1:54329 (leave running)
 npm run db:migrate              # terminal 2: create tables
 npm run db:seed -- --demo       # first admin + placeholder settings + 24 DEMO medicines
+npm run api:install             # once: dependencies of the API in backend/
+cp backend/.env.example backend/.env   # then set DATABASE_URL to the same local database
+npm run api:dev                 # terminal 3: the Fastify API on http://localhost:4000 (leave running)
 npm run dev                     # http://localhost:3000  ·  staff: http://localhost:3000/admin/login
 ```
+
+The catalogue, product photos, quote PDF and import template are served by the API (`backend/`).
+The site forwards those `/api` routes to `http://127.0.0.1:4000` by default, so keep `npm run api:dev` running.
+Details: [docs/api.md](docs/api.md).
 
 Generate the two secrets with `openssl rand -base64 32` (once each).
 
@@ -253,8 +260,7 @@ scripts/data/            import-products.ts, product-list.ts, build-city-lists.t
 scripts/admin/           staff.ts (emergency CLI)
 src/app/(site)/          public pages
 src/app/admin/           staff workspace (login + (dashboard)/…)
-src/app/api/             health, catalogue lookup, quotation PDF, import template, auth
-                         (all except auth can be served by the Fastify API in backend/, see docs/api.md)
+src/app/api/             auth only. Health, catalogue, photos, PDF and template are served by backend/ (docs/api.md)
 backend/                     Fastify API (TypeScript 7): bootstrap/, modules/, integrations/, infra/, shared/
 docker-compose.yml       local Postgres and Redis (npm run docker:up)
 docs/                    architecture.md, api.md, github-branch-protection.md

@@ -11,14 +11,15 @@ Two apps in one repository.
 
 ```
 Browser -> Next (Vercel project 1)
-             |  rewrites, only when FASTIFY_API_URL is set
+             |  rewrites to FASTIFY_API_URL (always on)
              v
            Fastify (Vercel project 2)  -> Postgres
 ```
 
 - The site and admin always call the same URLs, for example `/api/catalogue`.
-- With `FASTIFY_API_URL` unset, the old Next route handlers in `src/app/api/` answer. This is the rollback switch.
-- With it set, `next.config.ts` forwards these routes to Fastify: health, catalogue, product images, import template, quote PDF, `/api/docs`.
+- `next.config.ts` forwards these routes to Fastify: health, catalogue, product images, import template, quote PDF, `/api/docs`. There are no Next route handlers for them any more (the old ones were deleted after the cutover).
+- `FASTIFY_API_URL` is the API's address. It is **required on Vercel** (the build fails without it, so a site never deploys with a dead catalogue). Locally it defaults to `http://127.0.0.1:4000`, so run `npm run api:dev` next to `npm run dev`. The address is fixed at build time: redeploy after changing it.
+- To roll back, revert the commit that deleted the old handlers (`git revert`), then redeploy. Removing the variable no longer helps.
 - Sign-in (`/api/auth/*`) always stays in Next.
 - Cookies pass through the proxy. Fastify reads the Auth.js cookie with the same `AUTH_SECRET` and re-checks the staff row on every request.
 

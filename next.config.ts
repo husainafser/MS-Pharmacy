@@ -32,10 +32,13 @@ const securityHeaders = [
 ];
 
 /**
- * Routes served by the Fastify API (see backend/). Only active when FASTIFY_API_URL is set,
- * for example https://ms-pharma-api.vercel.app. Unset it and the Next route handlers answer again.
+ * These routes are served by the Fastify API (see backend/). Next forwards them there. There are no Next
+ * route handlers for them any more, so the API must be reachable: FASTIFY_API_URL is its address.
+ * - On Vercel it is required (for example https://ms-pharma-api.vercel.app). A build without it fails on purpose,
+ *   because the site would deploy with a dead catalogue, photos and downloads.
+ * - Locally it defaults to http://127.0.0.1:4000 (`npm run api:dev`).
  * The admin routes and the Swagger docs need AUTH_SECRET on the API (same value as here) to read the staff cookie.
- * Auth.js itself (/api/auth/*) always stays in Next.
+ * Auth.js itself (/api/auth/*) stays in Next.
  */
 const fastifyRoutes = [
   "/api/health",
@@ -46,16 +49,22 @@ const fastifyRoutes = [
   "/api/docs/:path*"
 ];
 
+const LOCAL_API = "http://127.0.0.1:4000";
+
 function fastifyTarget() {
   const raw = process.env.FASTIFY_API_URL?.trim();
-  if (!raw) return null;
+  if (!raw) {
+    if (process.env.VERCEL) {
+      throw new Error("FASTIFY_API_URL is required on Vercel: set it to the address of the Fastify API project (for example https://ms-pharma-api.vercel.app) for every environment.");
+    }
+    return LOCAL_API;
+  }
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("not http(s)");
     return url.origin;
   } catch {
-    console.warn("FASTIFY_API_URL is not a valid http(s) URL. Ignoring it; the Next route handlers will answer.");
-    return null;
+    throw new Error(`FASTIFY_API_URL must be an http(s) address, got "${raw}".`);
   }
 }
 
@@ -71,8 +80,6 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@node-rs/argon2", "@react-pdf/renderer"],
   async rewrites() {
     const target = fastifyTarget();
-    if (!target) return [];
-    // beforeFiles: the proxy wins over the route handlers that still exist in src/app/api.
     return { beforeFiles: fastifyRoutes.map((source) => ({ source, destination: `${target}${source}` })), afterFiles: [], fallback: [] };
   },
   async headers() {
