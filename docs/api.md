@@ -59,6 +59,13 @@ npm run api:dev                  # http://localhost:4000
 - `backend/tests/docs.test.ts`: Swagger lists every route and follows the production rules.
 - `tests/e2e/api.spec.ts`: end to end, against Next by default or against Fastify when `E2E_API_URL` is set. CI runs both.
 
+## Vercel runtime rules (learned the hard way)
+
+- **Entry is plain JavaScript** (`backend/server.js`). Vercel compiles `.ts` entries itself and that output cannot start.
+- **No `require()` of ES-module-only packages.** Plain Node 22+ allows it, Vercel's loader throws `ERR_REQUIRE_ESM`. This crashed every request once: Swagger UI (CommonJS) needs `@fastify/static`, which needs `content-disposition` (ES module only). The fix is in `tsup.config.ts`: Swagger UI is bundled (`noExternal`) and its asset folder is copied to `dist/swagger-ui-static`. If you add a CommonJS package that needs an ES-module-only one, bundle it the same way.
+- **`npm run api:smoke`** builds the API, starts it with `--no-experimental-require-module` (the same rule) and calls it. CI runs it. It fails on the bug above.
+- **No top-level `api/` folder, no Dockerfile in `backend/`**, and `tsconfig.json` stays small. Tests in `backend/tests/vercel-layout.test.ts` guard these.
+
 ## Cutover to Fastify (owner steps)
 
 1. Create a second Vercel project from this repo with **Root Directory** `backend`, region `sin1`. Make sure files outside the root directory are included in the build (the API bundles code from `../src`).

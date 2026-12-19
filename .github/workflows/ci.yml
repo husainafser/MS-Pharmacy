@@ -76,6 +76,9 @@ jobs:
 
       - run: npm run build
       - run: npm run api:build
+      # Starts the built API under Vercel's rule (no require() of ES-module-only packages) and calls it.
+      - name: Smoke test the built API
+        run: npm run smoke --prefix backend
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

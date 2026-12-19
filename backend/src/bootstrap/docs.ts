@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { jsonSchemaTransform } from "fastify-type-provider-zod";
@@ -14,6 +17,17 @@ import type { AppInstance } from "./server";
  * In development they are open.
  */
 export type DocsOptions = { enabled: boolean; protect: boolean };
+
+/**
+ * In the built bundle Swagger UI is bundled too (see tsup.config.ts), so it cannot find its own asset folder.
+ * The build copies that folder to dist/swagger-ui-static; use it when it exists.
+ * In development (tsx) and in tests the package is loaded normally and finds its own assets.
+ */
+function bundledAssets() {
+  const baseDir = fileURLToPath(new URL("./swagger-ui-static", import.meta.url));
+  if (!existsSync(baseDir)) return {};
+  return { baseDir, logo: { type: "image/svg+xml", content: readFileSync(join(baseDir, "logo.svg")) } };
+}
 
 export async function registerDocs(app: AppInstance, options: Partial<DocsOptions> = {}) {
   const { enabled, protect }: DocsOptions = { enabled: env.docsEnabled, protect: env.isProduction, ...options };
@@ -41,5 +55,5 @@ export async function registerDocs(app: AppInstance, options: Partial<DocsOption
     },
     transform: jsonSchemaTransform
   });
-  await app.register(swaggerUi, { routePrefix: "/api/docs" });
+  await app.register(swaggerUi, { routePrefix: "/api/docs", ...bundledAssets() });
 }

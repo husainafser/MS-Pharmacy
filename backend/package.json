@@ -12,7 +12,8 @@
     "start": "node --env-file-if-exists=.env server.js",
     "build": "tsup",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke": "node scripts/smoke-bundle.mjs"
   },
   "dependencies": {
     "@auth/core": "0.41.3",

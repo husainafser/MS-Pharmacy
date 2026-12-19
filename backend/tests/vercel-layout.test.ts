@@ -53,6 +53,14 @@ describe("backend/ layout for Vercel", () => {
     expect(readdirSync(`${apiDir}/src`).filter((name) => entryName.test(name))).toEqual([]);
   });
 
+  it("bundles Swagger UI and copies its assets: Vercel's loader cannot require() the ES-module-only packages it needs", () => {
+    const tsup = readFileSync(`${apiDir}/tsup.config.ts`, "utf8");
+    expect(tsup).toContain('noExternal: ["@fastify/swagger-ui"]');
+    expect(tsup).toContain("dist/swagger-ui-static");
+    const smoke = readFileSync(`${apiDir}/scripts/smoke-bundle.mjs`, "utf8");
+    expect(smoke).toContain("--no-experimental-require-module");
+  });
+
   it("the bundle that server.js loads is built from src/entry.ts as dist/app.js", () => {
     const tsup = readFileSync(`${apiDir}/tsup.config.ts`, "utf8");
     expect(tsup).toContain('entry: { app: "src/entry.ts" }');
