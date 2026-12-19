@@ -14,6 +14,7 @@ WORKDIR /app
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /repo/backend/dist ./dist
+COPY backend/server.js ./server.js
 USER node
 EXPOSE 4000
-CMD ["node", "dist/server.js"]
+CMD ["node", "server.js"]

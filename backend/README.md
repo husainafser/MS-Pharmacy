@@ -10,7 +10,7 @@ cp .env.example .env        # local database only
 npm install                 # or, from the repo root: npm run api:install
 npm run dev                 # http://localhost:4000, Swagger at /api/docs
 npm run typecheck && npm test
-npm run build               # dist/server.js (local, Docker; Vercel builds src/server.ts itself)
+npm run build               # dist/app.js; then `npm start` (or Vercel) runs server.js, which loads it
 ```
 
 This API shares code with the Next app in `../src` (database, queries, PDF, role matrix). Inside `backend/`, `@/` means `../src`.

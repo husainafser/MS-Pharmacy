@@ -63,7 +63,7 @@ npm run api:dev                  # http://localhost:4000
 
 1. Create a second Vercel project from this repo with **Root Directory** `backend`, region `sin1`. Make sure files outside the root directory are included in the build (the API bundles code from `../src`).
 2. Set its environment variables: `DATABASE_URL`, `AUTH_SECRET` (same as the Next project), optional `REDIS_URL`, and `DOCS_ENABLED=true` if you want Swagger in production.
-3. Vercel finds the server by file name: `backend/src/server.ts` calls `listen()`, and no other file there is named `app`, `index` or `server` (the app builder is `build-app.ts` on purpose). Keep it that way. Check the first build log to confirm it builds the Fastify app and that the `@/` aliases resolve; if they do not, tell the developer, who can fall back to deploying the prebuilt bundle.
+3. Vercel finds the server by file name. `backend/server.js` is the entry on purpose: plain JavaScript that imports `fastify`, calls `listen()` and loads the bundle (`dist/app.js`) made by `npm run build`. Vercel compiles `.ts` entries itself, and that plain compile cannot run our code (no file extensions on imports, `@/` aliases not rewritten), which crashed every request with `FUNCTION_INVOCATION_FAILED`. Keep it that way: no `src/app`, `src/index` or `src/server`, and do not turn `server.js` into TypeScript.
 4. On the Next project, set `FASTIFY_API_URL` to the API's URL for a **preview** first. Check: catalogue search, quote form, photos, import template download, quote PDF download, `/api/docs`.
 5. Set it for production. To roll back, remove it and redeploy. The old routes answer again.
 6. After a stable period, the old handlers in `src/app/api/` (except `auth`) can be deleted. Do this as a separate change.

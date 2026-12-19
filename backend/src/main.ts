@@ -1,5 +1,5 @@
-// Entry point for local runs, Docker and Vercel. Vercel finds it by name (src/server.ts) and checks that
-// this file itself imports fastify and calls listen(). Keep both here.
+// Development entry point (`npm run dev`, with tsx and hot reload).
+// Production starts from ../server.js, which loads the bundle. Keep the two in step.
 import Fastify from "fastify";
 import { env, logger, registerShutdown } from "./bootstrap";
 import { buildApp } from "./build-app";

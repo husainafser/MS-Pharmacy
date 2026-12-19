@@ -40,14 +40,22 @@ describe("backend/ layout for Vercel", () => {
     expect(Object.keys(pkg.dependencies)).toEqual(expect.arrayContaining(["@types/node", "@types/react"]));
   });
 
-  it("src/server.ts imports fastify and calls listen itself (Vercel checks the entry file for both)", () => {
-    const source = readFileSync(`${apiDir}/src/server.ts`, "utf8");
-    expect(source).toMatch(/from\s+["']fastify["']/);
-    expect(source).toMatch(/\.listen\(/);
+  it("the entry is plain JavaScript (server.js): Vercel compiles .ts entries itself and that output cannot start", () => {
+    const source = readFileSync(`${apiDir}/server.js`, "utf8");
+    expect(source).toMatch(/from\s+["']fastify["']/); // Vercel checks the entry file for this ...
+    expect(source).toMatch(/\.listen\(/); // ... and for this
+    expect(source).toMatch(/from\s+["']\.\/dist\/app\.js["']/); // and the real code is the tested bundle
   });
 
-  it("has exactly one file Vercel can take for the server entry: src/server.ts", () => {
-    const candidates = readdirSync(`${apiDir}/src`).filter((name) => /^(app|index|server)\.(js|mjs|cjs|ts|cts|mts)$/.test(name));
-    expect(candidates).toEqual(["server.ts"]);
+  it("has exactly one file Vercel can take for the server entry: server.js. None in src/", () => {
+    const entryName = /^(app|index|server)\.(js|mjs|cjs|ts|cts|mts)$/;
+    expect(readdirSync(apiDir).filter((name) => entryName.test(name))).toEqual(["server.js"]);
+    expect(readdirSync(`${apiDir}/src`).filter((name) => entryName.test(name))).toEqual([]);
+  });
+
+  it("the bundle that server.js loads is built from src/entry.ts as dist/app.js", () => {
+    const tsup = readFileSync(`${apiDir}/tsup.config.ts`, "utf8");
+    expect(tsup).toContain('entry: { app: "src/entry.ts" }');
+    expect(readFileSync(`${apiDir}/src/entry.ts`, "utf8")).toMatch(/buildApp/);
   });
 });
